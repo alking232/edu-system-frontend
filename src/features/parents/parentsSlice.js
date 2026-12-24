@@ -1,0 +1,160 @@
+﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import axiosInstance from "../../api/axiosInstance";
+
+const initialState = {
+  parents: [],
+  parent: null,
+  loading: false,
+  error: null,
+  pagination: { page: 1, pageSize: 20, total: 0, pageCount: 0 },
+};
+
+const LIST_POPULATE_OBJ = {
+  "populate[father_of]": "true",
+  "populate[mother_of]": "true",
+};
+
+// ✅ جلب أولياء الأمور مع Server-side Pagination
+export const fetchParents = createAsyncThunk(
+  "parents/fetchParents",
+  async ({ page = 1, pageSize = 20, filters = {} } = {}, thunkAPI) => {
+    try {
+const params = new URLSearchParams({
+  "pagination[page]": page,
+  "pagination[pageSize]": pageSize,
+  sort: "name:asc",
+  ...LIST_POPULATE_OBJ,
+  ...filters,
+});
+
+      const response = await axiosInstance.get(`/parents?${params}`);
+      return {
+        data: response.data.data,
+        pagination: response.data.meta.pagination,
+      };
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+
+// ✅ إضافة ولي أمر
+export const addParent = createAsyncThunk(
+  "parents/addParent",
+  async (data, thunkAPI) => {
+    try {
+      const response = await axiosInstance.post(`/parents?${LIST_POPULATE}`, { data });
+      return response.data.data;
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+
+// ✅ تعديل ولي أمر
+export const updateParent = createAsyncThunk(
+  "parents/updateParent",
+  async ({ documentId, data }, thunkAPI) => {
+    try {
+      const response = await axiosInstance.put(
+        `/parents/${documentId}?${LIST_POPULATE}`,
+        { data }
+      );
+      return response.data.data;
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+
+// ✅ حذف ولي أمر
+export const deleteParent = createAsyncThunk(
+  "parents/deleteParent",
+  async (documentId, thunkAPI) => {
+    try {
+      await axiosInstance.delete(`/parents/${documentId}`);
+      return documentId;
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+
+const parentsSlice = createSlice({
+  name: "parents",
+  initialState,
+  reducers: {},
+  extraReducers: (builder) => {
+    builder
+      // ===== Server-side Pagination =====
+      .addCase(fetchParents.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchParents.fulfilled, (state, action) => {
+        state.loading = false;
+        state.parents = action.payload.data || [];
+        state.pagination = action.payload.pagination || state.pagination;
+      })
+      .addCase(fetchParents.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || action.error?.message || "حدث خطأ";
+      })
+      // ===== إضافة =====
+      .addCase(addParent.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(addParent.fulfilled, (state, action) => {
+        state.loading = false;
+        state.parents.unshift(action.payload);
+      })
+      .addCase(addParent.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || "فشلت إضافة ولي الأمر";
+      })
+      // ===== تعديل =====
+      .addCase(updateParent.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(updateParent.fulfilled, (state, action) => {
+        state.loading = false;
+        const index = state.parents.findIndex(
+          (p) => p.documentId === action.payload.documentId
+        );
+        if (index !== -1) state.parents[index] = action.payload;
+        if (state.parent?.documentId === action.payload.documentId) {
+          state.parent = action.payload;
+        }
+      })
+      .addCase(updateParent.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || "فشل تعديل ولي الأمر";
+      })
+      // ===== حذف =====
+      .addCase(deleteParent.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(deleteParent.fulfilled, (state, action) => {
+        state.loading = false;
+        state.parents = state.parents.filter(
+          (p) => p.documentId !== action.meta.arg
+        );
+      })
+      .addCase(deleteParent.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || "فشل الحذف";
+      });
+  },
+});
+
+export const parentsReducer = parentsSlice.reducer;

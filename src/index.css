@@ -1,0 +1,37 @@
+/* ===== تنسيق عنصر السايد بار المفعل ===== */
+.sidebar-menu .nav-item > .nav-link.active {
+    background: linear-gradient(
+      270deg,
+      rgba(32, 178, 99, 0.30),
+      rgba(32, 178, 99, 0.08)
+    ) !important;
+    color: #ffffff !important;
+    font-weight: 600;
+    border-radius: 0.5rem;
+    border-inline-start: 3px solid #20b263;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.30);
+    position: relative;
+    transition: all 0.25s ease;
+  }
+  
+  /* إشارة الصح الخضراء ✓ */
+  .sidebar-menu .nav-item > .nav-link.active::after {
+    content: "✓";
+    position: absolute;
+    inset-inline-end: 0.75rem; /* تظهر في الطرف البعيد (اليسار في RTL) */
+    top: 50%;
+    transform: translateY(-50%);
+    color: #2ecc71;
+    font-size: 1rem;
+    font-weight: 800;
+  }
+  
+  /* تلوين الأيقونة والنص أيضاً بالأخضر الخفيف عند التفعيل */
+  .sidebar-menu .nav-item > .nav-link.active .nav-icon {
+    color: #2ecc71 !important;
+  }
+  .swal2-popup {
+    direction: rtl;
+    text-align: right;
+    font-family: inherit;
+  }

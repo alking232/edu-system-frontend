@@ -1,0 +1,253 @@
+﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import axiosInstance from "../../api/axiosInstance";
+
+const initialState = {
+  marks: [],
+  examMarks: [],
+  studentMarks: [],  
+  loading: false,
+  error: null,
+  pagination: { page: 1, pageSize: 20, total: 0, pageCount: 0 },
+};
+
+// ✅ تحويل إلى object (ليس string)
+const LIST_POPULATE_OBJ = {
+  "populate[student]": "true",
+  "populate[exam][populate][subject]": "true",
+  "populate[exam][populate][section]": "true",
+};
+
+// ✅ string للاستخدام في POST/PUT
+const LIST_POPULATE_STR =
+  "populate[student]=true&populate[exam][populate][subject]=true&populate[exam][populate][section]=true";
+
+// ✅ جلب العلامات مع Server-side Pagination
+export const fetchMarks = createAsyncThunk(
+  "marks/fetchMarks",
+  async ({ page = 1, pageSize = 20, filters = {} } = {}, thunkAPI) => {
+    try {
+      const params = new URLSearchParams({
+        "pagination[page]": page,
+        "pagination[pageSize]": pageSize,
+        sort: "createdAt:desc",
+        ...LIST_POPULATE_OBJ,
+        ...filters,
+      });
+
+      const response = await axiosInstance.get(`/marks?${params}`);
+      return {
+        data: response.data.data,
+        pagination: response.data.meta.pagination,
+      };
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+// ✅ جلب علامات امتحان معين (مع بيانات الطالب)
+export const fetchMarksByExam = createAsyncThunk(
+  "marks/fetchMarksByExam",
+  async (examId, thunkAPI) => {
+    try {
+      const LIST_POPULATE_STR =
+        "populate[student]=true&populate[exam][populate][subject]=true&populate[exam][populate][section]=true";
+
+      const first = await axiosInstance.get(
+        `/marks?filters[exam][documentId][$eq]=${examId}&${LIST_POPULATE_STR}&sort=mark_obtained:desc&pagination[page]=1&pagination[pageSize]=100`
+      );
+      const pageCount = first.data.meta?.pagination?.pageCount || 1;
+
+      const rest =
+        pageCount > 1
+          ? await Promise.all(
+              Array.from({ length: pageCount - 1 }, (_, i) =>
+                axiosInstance.get(
+                  `/marks?filters[exam][documentId][$eq]=${examId}&${LIST_POPULATE_STR}&sort=mark_obtained:desc&pagination[page]=${i + 2}&pagination[pageSize]=100`
+                )
+              )
+            )
+          : [];
+
+      return [...first.data.data, ...rest.flatMap((r) => r.data.data)];
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+// ✅ جلب كل علامات طالب معين (مع بيانات الامتحان والمادة)
+export const fetchMarksByStudent = createAsyncThunk(
+  "marks/fetchMarksByStudent",
+  async (studentId, thunkAPI) => {
+    try {
+      const LIST_POPULATE_STR =
+        "populate[exam][populate][subject]=true&populate[exam][populate][section][populate]=class_room";
+
+      const first = await axiosInstance.get(
+        `/marks?filters[student][documentId][$eq]=${studentId}&${LIST_POPULATE_STR}&sort=exam.exam_date:desc&pagination[page]=1&pagination[pageSize]=100`
+      );
+      const pageCount = first.data.meta?.pagination?.pageCount || 1;
+
+      const rest =
+        pageCount > 1
+          ? await Promise.all(
+              Array.from({ length: pageCount - 1 }, (_, i) =>
+                axiosInstance.get(
+                  `/marks?filters[student][documentId][$eq]=${studentId}&${LIST_POPULATE_STR}&sort=exam.exam_date:desc&pagination[page]=${i + 2}&pagination[pageSize]=100`,
+                  { timeout: 15000 }
+                )
+              )
+            )
+          : [];
+
+      return [...first.data.data, ...rest.flatMap((r) => r.data.data)];
+    } catch (error) {
+      if (error.code === "ECONNABORTED") {
+        return thunkAPI.rejectWithValue("انتهت مهلة الطلب");
+      }
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+// ✅ رصد علامة
+export const addMark = createAsyncThunk(
+  "marks/addMark",
+  async (data, thunkAPI) => {
+    try {
+      const response = await axiosInstance.post(`/marks?${LIST_POPULATE_STR}`, { data });
+      return response.data.data;
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+
+// ✅ تعديل علامة
+export const updateMark = createAsyncThunk(
+  "marks/updateMark",
+  async ({ documentId, data }, thunkAPI) => {
+    try {
+      const response = await axiosInstance.put(
+        `/marks/${documentId}?${LIST_POPULATE_STR}`,
+        { data }
+      );
+      return response.data.data;
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+
+// ✅ حذف علامة
+export const deleteMark = createAsyncThunk(
+  "marks/deleteMark",
+  async (documentId, thunkAPI) => {
+    try {
+      await axiosInstance.delete(`/marks/${documentId}`);
+      return documentId;
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+
+const marksSlice = createSlice({
+  name: "marks",
+  initialState,
+  reducers: {},
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchMarks.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchMarks.fulfilled, (state, action) => {
+        state.loading = false;
+        state.marks = action.payload.data || [];
+        state.pagination = action.payload.pagination || state.pagination;
+      })
+      .addCase(fetchMarks.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || action.error?.message || "حدث خطأ";
+      })
+            .addCase(fetchMarksByExam.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+        state.examMarks = [];
+      })
+      .addCase(fetchMarksByExam.fulfilled, (state, action) => {
+        state.loading = false;
+        state.examMarks = action.payload || [];
+      })
+      .addCase(fetchMarksByExam.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || action.error?.message || "حدث خطأ";
+      })
+            .addCase(fetchMarksByStudent.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+        state.studentMarks = [];
+      })
+      .addCase(fetchMarksByStudent.fulfilled, (state, action) => {
+        state.loading = false;
+        state.studentMarks = action.payload || [];
+      })
+      .addCase(fetchMarksByStudent.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || action.error?.message || "حدث خطأ";
+      })
+      .addCase(addMark.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(addMark.fulfilled, (state, action) => {
+        state.loading = false;
+        state.marks.unshift(action.payload);
+      })
+      .addCase(addMark.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || "فشل رصد العلامة";
+      })
+      .addCase(updateMark.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(updateMark.fulfilled, (state, action) => {
+        state.loading = false;
+        const index = state.marks.findIndex(
+          (m) => m.documentId === action.payload.documentId
+        );
+        if (index !== -1) state.marks[index] = action.payload;
+      })
+      .addCase(updateMark.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || "فشل تعديل العلامة";
+      })
+      .addCase(deleteMark.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(deleteMark.fulfilled, (state, action) => {
+        state.loading = false;
+        state.marks = state.marks.filter(
+          (m) => m.documentId !== action.meta.arg
+        );
+      })
+      .addCase(deleteMark.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || "فشل الحذف";
+      });
+  },
+});
+
+export const marksReducer = marksSlice.reducer;
