@@ -9,6 +9,16 @@ const initialState = {
   loading: false,
   error: null,
   pagination: { page: 1, pageSize: 20, total: 0, pageCount: 0 },
+  // ✅ إحصاءات كامل الجدول. avgPct/passCount/failCount = null حتى يُحدَّد امتحان
+  stats: {
+    total: 0,
+    avgPct: null,
+    passCount: null,
+    failCount: null,
+    scoped: false,
+    complete: true,
+  },
+  statsLoading: false,
 };
 
 // ✅ تحويل إلى object (ليس string)

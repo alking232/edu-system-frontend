@@ -85,8 +85,8 @@ function Parents() {
 
   // ===== الإحصائيات: من كامل الجدول لا من الصفحة الحالية =====
   const { stats } = useSelector((s) => s.parents);
-  const withChildren = stats.withChildren;
-  const linkedStudents = stats.linkedStudents;
+  const withChildren = stats?.withChildren ?? 0;
+  const linkedStudents = stats?.linkedStudents ?? 0;
 
   const validate = () => {
     if (!form.name.trim()) {
@@ -299,7 +299,7 @@ function Parents() {
         <div className="col-lg-3 col-6">
           <div className="small-box bg-primary">
             <div className="inner">
-              <h3>{stats.total}</h3>
+              <h3>{stats?.total ?? 0}</h3>
               <p>إجمالي أولياء الأمور</p>
             </div>
             <div className="icon"><i className="bi bi-people-fill"></i></div>

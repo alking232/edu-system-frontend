@@ -8,6 +8,9 @@ const initialState = {
   loading: false,
   error: null,
   pagination: { page: 1, pageSize: 20, total: 0, pageCount: 0 },
+  // ✅ إحصاءات كامل الجدول (لا تتأثر بالصفحة الحالية)
+  stats: { total: 0, male: 0, female: 0, withSubjects: 0, complete: true },
+  statsLoading: false,
 };
 
 // ✅ كائن populate (لاستخدامه داخل URLSearchParams)

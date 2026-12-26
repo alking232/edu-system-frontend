@@ -134,9 +134,9 @@ function Marks() {
   // النسبة/النجاح تحتاج العلامة العظمى من علاقة الامتحان، فتُحسب على نطاق
   // الامتحان المحدد بدقة. بلا امتحان محدد تُظهر البطاقات «—» بدل رقم خاطئ.
   const { stats: markStats } = useSelector((s) => s.marks);
-  const avgPct = markStats.avgPct;
-  const passCount = markStats.passCount;
-  const failCount = markStats.failCount;
+  const avgPct = markStats?.avgPct ?? null;
+  const passCount = markStats?.passCount ?? null;
+  const failCount = markStats?.failCount ?? null;
 
   const validate = () => {
     if (!form.exam || !form.student || form.mark_obtained === "") {
@@ -386,7 +386,7 @@ function Marks() {
         <div className="col-lg-3 col-6">
           <div className="small-box bg-primary">
             <div className="inner">
-              <h3>{markStats.total}</h3>
+              <h3>{markStats?.total ?? 0}</h3>
               <p>إجمالي العلامات</p>
             </div>
             <div className="icon"><i className="bi bi-journal-text"></i></div>

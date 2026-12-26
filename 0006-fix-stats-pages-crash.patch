@@ -1,0 +1,156 @@
+diff --git a/src/components/Pages/Parents.jsx b/src/components/Pages/Parents.jsx
+index 3c7436d..1407c23 100644
+--- a/src/components/Pages/Parents.jsx
++++ b/src/components/Pages/Parents.jsx
+@@ -85,8 +85,8 @@ function Parents() {
+ 
+   // ===== الإحصائيات: من كامل الجدول لا من الصفحة الحالية =====
+   const { stats } = useSelector((s) => s.parents);
+-  const withChildren = stats.withChildren;
+-  const linkedStudents = stats.linkedStudents;
++  const withChildren = stats?.withChildren ?? 0;
++  const linkedStudents = stats?.linkedStudents ?? 0;
+ 
+   const validate = () => {
+     if (!form.name.trim()) {
+@@ -299,7 +299,7 @@ function Parents() {
+         <div className="col-lg-3 col-6">
+           <div className="small-box bg-primary">
+             <div className="inner">
+-              <h3>{stats.total}</h3>
++              <h3>{stats?.total ?? 0}</h3>
+               <p>إجمالي أولياء الأمور</p>
+             </div>
+             <div className="icon"><i className="bi bi-people-fill"></i></div>
+diff --git a/src/components/Pages/attendance/Attendance.jsx b/src/components/Pages/attendance/Attendance.jsx
+index 812f296..6f47d91 100644
+--- a/src/components/Pages/attendance/Attendance.jsx
++++ b/src/components/Pages/attendance/Attendance.jsx
+@@ -131,11 +131,11 @@ function Attendance() {
+ 
+   // ===== الإحصائيات: من كامل الجدول لا من الصفحة الحالية =====
+   const { stats } = useSelector((s) => s.attendance);
+-  const presentCount = stats.present;
+-  const absentCount = stats.absent;
+-  const lateCount = stats.late;
+-  const excusedCount = stats.excused;
+-  const attendanceRate = stats.rate;
++  const presentCount = stats?.present ?? 0;
++  const absentCount = stats?.absent ?? 0;
++  const lateCount = stats?.late ?? 0;
++  const excusedCount = stats?.excused ?? 0;
++  const attendanceRate = stats?.rate ?? 0;
+ 
+   const validate = () => {
+     if (!form.student || !form.section || !form.attend_status || !form.date) {
+@@ -327,7 +327,7 @@ function Attendance() {
+         <div className="col-lg-2 col-6">
+           <div className="small-box bg-primary">
+             <div className="inner">
+-              <h3>{stats.total}</h3>
++              <h3>{stats?.total ?? 0}</h3>
+               <p>إجمالي السجلات</p>
+             </div>
+             <div className="icon"><i className="bi bi-clipboard-data"></i></div>
+diff --git a/src/components/Pages/marks/Marks.jsx b/src/components/Pages/marks/Marks.jsx
+index c2a2395..d39497f 100644
+--- a/src/components/Pages/marks/Marks.jsx
++++ b/src/components/Pages/marks/Marks.jsx
+@@ -134,9 +134,9 @@ function Marks() {
+   // النسبة/النجاح تحتاج العلامة العظمى من علاقة الامتحان، فتُحسب على نطاق
+   // الامتحان المحدد بدقة. بلا امتحان محدد تُظهر البطاقات «—» بدل رقم خاطئ.
+   const { stats: markStats } = useSelector((s) => s.marks);
+-  const avgPct = markStats.avgPct;
+-  const passCount = markStats.passCount;
+-  const failCount = markStats.failCount;
++  const avgPct = markStats?.avgPct ?? null;
++  const passCount = markStats?.passCount ?? null;
++  const failCount = markStats?.failCount ?? null;
+ 
+   const validate = () => {
+     if (!form.exam || !form.student || form.mark_obtained === "") {
+@@ -386,7 +386,7 @@ function Marks() {
+         <div className="col-lg-3 col-6">
+           <div className="small-box bg-primary">
+             <div className="inner">
+-              <h3>{markStats.total}</h3>
++              <h3>{markStats?.total ?? 0}</h3>
+               <p>إجمالي العلامات</p>
+             </div>
+             <div className="icon"><i className="bi bi-journal-text"></i></div>
+diff --git a/src/components/Pages/teachers/Teachers.jsx b/src/components/Pages/teachers/Teachers.jsx
+index 4a612a4..465966b 100644
+--- a/src/components/Pages/teachers/Teachers.jsx
++++ b/src/components/Pages/teachers/Teachers.jsx
+@@ -82,9 +82,10 @@ function Teachers() {
+ 
+   // ===== الإحصائيات: من كامل الجدول لا من الصفحة الحالية =====
+   const { stats } = useSelector((s) => s.teachers);
+-  const maleCount = stats.male;
+-  const femaleCount = stats.female;
+-  const withSubjects = stats.withSubjects;
++  // حماية: القيم الافتراضية تمنع انهيار الصفحة أثناء التحميل
++  const maleCount = stats?.male ?? 0;
++  const femaleCount = stats?.female ?? 0;
++  const withSubjects = stats?.withSubjects ?? 0;
+ 
+   // أرقام الصفحات
+   const pageNumbers = [];
+@@ -337,7 +338,7 @@ function Teachers() {
+         <div className="col-lg-3 col-6">
+           <div className="small-box bg-primary">
+             <div className="inner">
+-              <h3>{total}</h3>
++              <h3>{stats?.total ?? 0}</h3>
+               <p>إجمالي المعلمين</p>
+             </div>
+             <div className="icon"><i className="bi bi-person-badge-fill"></i></div>
+diff --git a/src/features/attendance/attendanceSlice.js b/src/features/attendance/attendanceSlice.js
+index 597c8e7..0ac2e8c 100644
+--- a/src/features/attendance/attendanceSlice.js
++++ b/src/features/attendance/attendanceSlice.js
+@@ -9,6 +9,9 @@ const initialState = {
+   loading: false,
+   error: null,
+   pagination: { page: 1, pageSize: 20, total: 0, pageCount: 0 },
++  // ✅ إحصاءات كامل الجدول (لا تتأثر بالصفحة الحالية)
++  stats: { total: 0, present: 0, absent: 0, late: 0, excused: 0, rate: 0 },
++  statsLoading: false,
+ };
+ 
+ // ✅ تحويل إلى object
+diff --git a/src/features/marks/marksSlice.js b/src/features/marks/marksSlice.js
+index 8d5ccfb..b0c402e 100644
+--- a/src/features/marks/marksSlice.js
++++ b/src/features/marks/marksSlice.js
+@@ -9,6 +9,16 @@ const initialState = {
+   loading: false,
+   error: null,
+   pagination: { page: 1, pageSize: 20, total: 0, pageCount: 0 },
++  // ✅ إحصاءات كامل الجدول. avgPct/passCount/failCount = null حتى يُحدَّد امتحان
++  stats: {
++    total: 0,
++    avgPct: null,
++    passCount: null,
++    failCount: null,
++    scoped: false,
++    complete: true,
++  },
++  statsLoading: false,
+ };
+ 
+ // ✅ تحويل إلى object (ليس string)
+diff --git a/src/features/teachers/teachersSlice.js b/src/features/teachers/teachersSlice.js
+index 136f10a..e22095d 100644
+--- a/src/features/teachers/teachersSlice.js
++++ b/src/features/teachers/teachersSlice.js
+@@ -8,6 +8,9 @@ const initialState = {
+   loading: false,
+   error: null,
+   pagination: { page: 1, pageSize: 20, total: 0, pageCount: 0 },
++  // ✅ إحصاءات كامل الجدول (لا تتأثر بالصفحة الحالية)
++  stats: { total: 0, male: 0, female: 0, withSubjects: 0, complete: true },
++  statsLoading: false,
+ };
+ 
+ // ✅ كائن populate (لاستخدامه داخل URLSearchParams)
