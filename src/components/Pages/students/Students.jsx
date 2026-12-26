@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import {
   fetchStudents,
+  fetchStudentStats,
   addStudent,
   updateStudent,
   deleteStudent,
@@ -42,9 +43,8 @@ const studentName = (s) =>
 
 function Students() {
   const dispatch = useDispatch();
-  const { students, loading, error, pagination } = useSelector(
-    (state) => state.students
-  );
+  const { students, loading, error, pagination, stats, statsLoading } =
+    useSelector((state) => state.students);
   const { sections } = useSelector((state) => state.sections);
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -77,6 +77,11 @@ function Students() {
 
   useEffect(() => {
     dispatch(fetchSections());
+  }, [dispatch]);
+
+  // ✅ الإحصاءات الكلية: تُطلب مرة عند فتح الصفحة — لا تتأثر بالبحث أو الفلاتر أو الصفحة
+  useEffect(() => {
+    dispatch(fetchStudentStats());
   }, [dispatch]);
 
   const { page, pageCount, total } = pagination;
@@ -134,6 +139,7 @@ function Students() {
         setShowAddModal(false);
         setForm(emptyForm);
         dispatch(fetchStudents({ page: currentPage, pageSize }));
+        dispatch(fetchStudentStats()); // ← تحديث البطاقات بعد التغيير
       })
       .catch((err) => toast.error("❌ فشلت الإضافة: " + err));
   };
@@ -150,6 +156,7 @@ function Students() {
         setShowEditModal(false);
         setCurrentStudent(null);
         dispatch(fetchStudents({ page: currentPage, pageSize }));
+        dispatch(fetchStudentStats()); // ← تحديث البطاقات بعد التغيير
       })
       .catch((err) => toast.error("❌ فشل التعديل: " + err));
   };
@@ -164,6 +171,7 @@ function Students() {
         setShowDeleteModal(false);
         setSelectedId(null);
         dispatch(fetchStudents({ page: currentPage, pageSize }));
+        dispatch(fetchStudentStats()); // ← تحديث البطاقات بعد التغيير
       })
       .catch((err) => toast.error("❌ فشل الحذف: " + err));
   };
@@ -345,12 +353,16 @@ function Students() {
         </div>
       </div>
 
-      {/* ===== الإحصائيات ===== */}
-      <div className="row mb-3">
+      {/* ===== الإحصاءات: كامل الجدول، لا تتأثر بالصفحة أو بالبحث ===== */}
+      <div
+        className="row mb-3"
+        aria-busy={statsLoading}
+        style={{ opacity: statsLoading ? 0.6 : 1 }}
+      >
         <div className="col-lg-3 col-6">
           <div className="small-box bg-primary">
             <div className="inner">
-              <h3>{total}</h3>
+              <h3>{stats.total}</h3>
               <p>إجمالي الطلاب</p>
             </div>
             <div className="icon"><i className="bi bi-people-fill"></i></div>
@@ -359,7 +371,7 @@ function Students() {
         <div className="col-lg-3 col-6">
           <div className="small-box bg-success">
             <div className="inner">
-              <h3>{students.filter((s) => s.student_status === "active").length}</h3>
+              <h3>{stats.active}</h3>
               <p>نشطون</p>
             </div>
             <div className="icon"><i className="bi bi-check-circle-fill"></i></div>
@@ -368,7 +380,7 @@ function Students() {
         <div className="col-lg-3 col-6">
           <div className="small-box bg-info">
             <div className="inner">
-              <h3>{students.filter((s) => s.sex === "male").length}</h3>
+              <h3>{stats.male}</h3>
               <p>ذكور</p>
             </div>
             <div className="icon"><i className="bi bi-gender-male"></i></div>
@@ -377,7 +389,7 @@ function Students() {
         <div className="col-lg-3 col-6">
           <div className="small-box bg-warning">
             <div className="inner">
-              <h3>{students.filter((s) => s.sex === "female").length}</h3>
+              <h3>{stats.female}</h3>
               <p>إناث</p>
             </div>
             <div className="icon"><i className="bi bi-gender-female"></i></div>

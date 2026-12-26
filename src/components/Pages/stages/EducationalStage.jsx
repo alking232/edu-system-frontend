@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import {
   fetchStages,
+  fetchStageStats,
   addStage,
   updateStage,
   deleteStage,
@@ -26,16 +27,16 @@ function EducationalStage() {
 
   useEffect(() => {
     dispatch(fetchStages());
+    dispatch(fetchStageStats());
   }, [dispatch]);
 
   const filteredStages = stages.filter((stage) =>
     (stage.name || "").toLowerCase().includes(searchStage.toLowerCase()),
   );
 
-  const totalClasses = stages.reduce(
-    (sum, s) => sum + (s.class_rooms?.length || 0),
-    0,
-  );
+  // ===== الإحصائيات: من كامل الجدول لا من القائمة المسقوفة =====
+  const { stats: stageStats } = useSelector((s) => s.stages);
+  const totalClasses = stageStats.totalClasses;
 
   // ✅ إضافة
   const handleAddStage = () => {
@@ -48,6 +49,7 @@ function EducationalStage() {
       .then(() => {
         setShowAddModal(false);
         setNewStage(emptyForm);
+        dispatch(fetchStageStats());
       })
       .catch((err) => alert("❌ فشلت الإضافة: " + err));
   };
@@ -65,6 +67,7 @@ function EducationalStage() {
       .then(() => {
         setShowEditModal(false);
         setCurrentStage(null);
+        dispatch(fetchStageStats());
       })
       .catch((err) => alert("❌ فشل التعديل: " + err));
   };
@@ -77,6 +80,7 @@ function EducationalStage() {
         .then(() => {
           setShowDeleteModal(false);
           setSelectedId(null);
+          dispatch(fetchStageStats());
         })
         .catch((err) => alert("❌ فشل الحذف: " + err));
     }
@@ -105,7 +109,7 @@ function EducationalStage() {
         <div className="col-lg-3 col-6">
           <div className="small-box bg-primary">
             <div className="inner">
-              <h3>{stages.length}</h3>
+              <h3>{stageStats.total}</h3>
               <p>إجمالي المراحل</p>
             </div>
             <div className="icon">

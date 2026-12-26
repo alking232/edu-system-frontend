@@ -1,0 +1,904 @@
+diff --git a/src/components/Pages/Parents.jsx b/src/components/Pages/Parents.jsx
+index 0913887..3676ee3 100644
+--- a/src/components/Pages/Parents.jsx
++++ b/src/components/Pages/Parents.jsx
+@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
+ import toast from "react-hot-toast";
+ import {
+   fetchParents,
++  fetchParentStats,
+   addParent,
+   updateParent,
+   deleteParent,
+@@ -64,6 +65,11 @@ function Parents() {
+     dispatch(fetchParents({ page: currentPage, pageSize, filters }));
+   }, [dispatch, currentPage, pageSize, search, filterRelation]);
+ 
++  // ✅ إحصاءات كامل الجدول: لا تتأثر بالصفحة أو البحث
++  useEffect(() => {
++    dispatch(fetchParentStats());
++  }, [dispatch]);
++
+   const { page, pageCount, total } = pagination;
+ 
+   const relationOptions = [
+@@ -77,11 +83,10 @@ function Parents() {
+     ...(p.mother_of || []),
+   ];
+ 
+-  const withChildren = parents.filter((p) => childrenOf(p).length > 0).length;
+-  const totalChildren = parents.reduce(
+-    (sum, p) => sum + childrenOf(p).length,
+-    0
+-  );
++  // ===== الإحصائيات: من كامل الجدول لا من الصفحة الحالية =====
++  const { stats } = useSelector((s) => s.parents);
++  const withChildren = stats.withChildren;
++  const totalChildren = stats.totalChildren;
+ 
+   const validate = () => {
+     if (!form.name.trim()) {
+@@ -112,6 +117,7 @@ function Parents() {
+         setShowAddModal(false);
+         setForm(emptyForm);
+         dispatch(fetchParents({ page: currentPage, pageSize }));
++        dispatch(fetchParentStats());
+       })
+       .catch((err) => toast.error("❌ فشلت الإضافة: " + err));
+   };
+@@ -127,6 +133,7 @@ function Parents() {
+         setShowEditModal(false);
+         setCurrentParent(null);
+         dispatch(fetchParents({ page: currentPage, pageSize }));
++        dispatch(fetchParentStats());
+       })
+       .catch((err) => toast.error("❌ فشل التعديل: " + err));
+   };
+@@ -140,6 +147,7 @@ function Parents() {
+         setShowDeleteModal(false);
+         setSelectedId(null);
+         dispatch(fetchParents({ page: currentPage, pageSize }));
++        dispatch(fetchParentStats());
+       })
+       .catch((err) => toast.error("❌ فشل الحذف: " + err));
+   };
+@@ -309,7 +317,7 @@ function Parents() {
+         <div className="col-lg-3 col-6">
+           <div className="small-box bg-warning">
+             <div className="inner">
+-              <h3>{parents.length - withChildren}</h3>
++              <h3>{Math.max(0, stats.total - withChildren)}</h3>
+               <p>بدون أبناء مرتبطين</p>
+             </div>
+             <div className="icon"><i className="bi bi-person-dash-fill"></i></div>
+diff --git a/src/components/Pages/invoiceTypes/InvoiceTypes.jsx b/src/components/Pages/invoiceTypes/InvoiceTypes.jsx
+index 26e9cfe..b88a7fa 100644
+--- a/src/components/Pages/invoiceTypes/InvoiceTypes.jsx
++++ b/src/components/Pages/invoiceTypes/InvoiceTypes.jsx
+@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
+ import {
+   fetchInvoiceTypes,
+   fetchInvoiceTypesByYear,
++  fetchInvoiceTypeStats,
+   addInvoiceType,
+   updateInvoiceType,
+   deleteInvoiceType,
+@@ -57,6 +58,7 @@ function InvoiceTypes() {
+     } else {
+       dispatch(fetchInvoiceTypes());
+     }
++    dispatch(fetchInvoiceTypeStats({ yearId }));
+   }, [dispatch, yearId]);
+ 
+   const filteredTypes = useMemo(() => {
+@@ -74,10 +76,12 @@ function InvoiceTypes() {
+     return result;
+   }, [invoiceTypes, filterRequired, search]);
+ 
+-  const totalTypes = filteredTypes.length;
+-  const totalAmount = filteredTypes.reduce((sum, t) => sum + (t.default_amount || 0), 0);
+-  const requiredCount = filteredTypes.filter((t) => t.is_required).length;
+-  const optionalCount = totalTypes - requiredCount;
++  // ===== الإحصائيات: من كامل الجدول لا من القائمة المسقوفة/المفلترة =====
++  const { stats } = useSelector((s) => s.invoiceTypes);
++  const totalTypes = stats.total;
++  const totalAmount = stats.totalAmount;
++  const requiredCount = stats.required;
++  const optionalCount = stats.optional;
+ 
+   const validate = () => {
+     if (!form.name.trim()) { toast.error("⚠️ الاسم مطلوب"); return false; }
+@@ -101,7 +105,7 @@ function InvoiceTypes() {
+     if (!validate()) return;
+     dispatch(addInvoiceType(buildPayload()))
+       .unwrap()
+-      .then(() => { toast.success("✅ تمت الإضافة"); setShowAddModal(false); setForm(emptyForm); dispatch(yearId ? fetchInvoiceTypesByYear(yearId) : fetchInvoiceTypes()); })
++      .then(() => { toast.success("✅ تمت الإضافة"); setShowAddModal(false); setForm(emptyForm); dispatch(yearId ? fetchInvoiceTypesByYear(yearId) : fetchInvoiceTypes()); dispatch(fetchInvoiceTypeStats({ yearId })); })
+       .catch((err) => toast.error("❌ " + err));
+   };
+ 
+@@ -109,7 +113,7 @@ function InvoiceTypes() {
+     if (!currentType || !validate()) return;
+     dispatch(updateInvoiceType({ documentId: currentType.documentId, data: buildPayload() }))
+       .unwrap()
+-      .then(() => { toast.success("✅ تم التعديل"); setShowEditModal(false); setCurrentType(null); dispatch(yearId ? fetchInvoiceTypesByYear(yearId) : fetchInvoiceTypes()); })
++      .then(() => { toast.success("✅ تم التعديل"); setShowEditModal(false); setCurrentType(null); dispatch(yearId ? fetchInvoiceTypesByYear(yearId) : fetchInvoiceTypes()); dispatch(fetchInvoiceTypeStats({ yearId })); })
+       .catch((err) => toast.error("❌ " + err));
+   };
+ 
+@@ -117,7 +121,7 @@ function InvoiceTypes() {
+     if (!selectedId) return;
+     dispatch(deleteInvoiceType(selectedId))
+       .unwrap()
+-      .then(() => { toast.success("تم الحذف"); setShowDeleteModal(false); setSelectedId(null); dispatch(yearId ? fetchInvoiceTypesByYear(yearId) : fetchInvoiceTypes()); })
++      .then(() => { toast.success("تم الحذف"); setShowDeleteModal(false); setSelectedId(null); dispatch(yearId ? fetchInvoiceTypesByYear(yearId) : fetchInvoiceTypes()); dispatch(fetchInvoiceTypeStats({ yearId })); })
+       .catch((err) => toast.error("❌ " + err));
+   };
+ 
+diff --git a/src/components/Pages/invoices/Invoices.jsx b/src/components/Pages/invoices/Invoices.jsx
+index 66ad131..cd114f6 100644
+--- a/src/components/Pages/invoices/Invoices.jsx
++++ b/src/components/Pages/invoices/Invoices.jsx
+@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
+ import {
+   fetchInvoices,
+   fetchInvoicesByType,
++  fetchInvoiceStats,
+   addInvoice,
+   updateInvoice,
+   deleteInvoice,
+@@ -107,6 +108,11 @@ function Invoices() {
+     }
+   }, [dispatch, currentPage, pageSize, filterStatus, filterStudent, search, typeId]);
+ 
++  // ✅ إحصاءات كامل الجدول: لا تتأثر بالصفحة أو البحث (تُحدَّث عند تغيير نوع الفاتورة)
++  useEffect(() => {
++    dispatch(fetchInvoiceStats({ typeId }));
++  }, [dispatch, typeId]);
++
+   const { page, pageCount, total } = pagination;
+ 
+   // ===== حساب final_amount ديناميكياً =====
+@@ -116,11 +122,12 @@ function Invoices() {
+     return Math.max(0, amount - discount).toFixed(2);
+   }, [form.amount, form.discount]);
+ 
+-  // ===== الإحصائيات =====
+-  const totalAmount = invoices.reduce((sum, i) => sum + (i.final_amount || 0), 0);
+-  const paidCount = invoices.filter((i) => i.invoice_status === "paid").length;
+-  const unpaidCount = invoices.filter((i) => i.invoice_status === "unpaid").length;
+-  const partialCount = invoices.filter((i) => i.invoice_status === "partial").length;
++  // ===== الإحصائيات: من كامل الجدول لا من الصفحة الحالية =====
++  const { stats } = useSelector((s) => s.invoices);
++  const totalAmount = stats.totalAmount; // مجموع كل الفواتير
++  const paidCount = stats.paid;
++  const unpaidCount = stats.unpaid;
++  const partialCount = stats.partial;
+ 
+   // ===== بناء رقم الفاتورة تلقائياً =====
+   const generateNumber = () => {
+@@ -162,6 +169,7 @@ function Invoices() {
+         setShowAddModal(false);
+         setForm(emptyForm);
+         dispatch(typeId ? fetchInvoicesByType({ typeId, page: currentPage, pageSize }) : fetchInvoices({ page: currentPage, pageSize }));
++        dispatch(fetchInvoiceStats({ typeId }));
+       })
+       .catch((err) => toast.error("❌ " + err));
+   };
+@@ -175,6 +183,7 @@ function Invoices() {
+         setShowEditModal(false);
+         setCurrentInvoice(null);
+         dispatch(typeId ? fetchInvoicesByType({ typeId, page: currentPage, pageSize }) : fetchInvoices({ page: currentPage, pageSize }));
++        dispatch(fetchInvoiceStats({ typeId }));
+       })
+       .catch((err) => toast.error("❌ " + err));
+   };
+@@ -188,6 +197,7 @@ function Invoices() {
+         setShowDeleteModal(false);
+         setSelectedId(null);
+         dispatch(typeId ? fetchInvoicesByType({ typeId, page: currentPage, pageSize }) : fetchInvoices({ page: currentPage, pageSize }));
++        dispatch(fetchInvoiceStats({ typeId }));
+       })
+       .catch((err) => toast.error("❌ " + err));
+   };
+diff --git a/src/components/Pages/payments/Payments.jsx b/src/components/Pages/payments/Payments.jsx
+index ac63731..2ec51ef 100644
+--- a/src/components/Pages/payments/Payments.jsx
++++ b/src/components/Pages/payments/Payments.jsx
+@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
+ import {
+   fetchPayments,
+   fetchPaymentsByInvoice,
++  fetchPaymentStats,
+   addPayment,
+   updatePayment,
+   deletePayment,
+@@ -105,6 +106,11 @@ function Payments() {
+     }
+   }, [dispatch, currentPage, pageSize, filterMethod, filterStudent, search, invoiceId]);
+ 
++  // ✅ إحصاءات كامل الجدول: لا تتأثر بالصفحة أو البحث (تُحدَّث عند تغيير الفاتورة)
++  useEffect(() => {
++    dispatch(fetchPaymentStats({ invoiceId }));
++  }, [dispatch, invoiceId]);
++
+   const { page, pageCount, total } = pagination;
+ 
+   // ===== حساب المدفوع والمتبقي للفاتورة =====
+@@ -121,11 +127,12 @@ function Payments() {
+     return Math.max(0, (currentInvoice.final_amount || 0) - invoicePaid);
+   }, [currentInvoice, invoicePaid]);
+ 
+-  // ===== الإحصائيات =====
+-  const totalPaid = payments.reduce((sum, p) => sum + (p.amount || 0), 0);
+-  const cashCount = payments.filter((p) => p.payment_method === "cash").length;
+-  const bankCount = payments.filter((p) => p.payment_method === "bank_transfer").length;
+-  const checkCount = payments.filter((p) => p.payment_method === "check").length;
++  // ===== الإحصائيات: من كامل الجدول لا من الصفحة الحالية =====
++  const { stats } = useSelector((s) => s.payments);
++  const totalPaid = stats.totalPaid; // مجموع كل الدفعات
++  const cashCount = stats.cash;
++  const bankCount = stats.bank;
++  const checkCount = stats.check;
+ 
+   // ===== التحقق =====
+   const validate = () => {
+@@ -156,6 +163,7 @@ function Payments() {
+         setShowAddModal(false);
+         setForm(emptyForm);
+         dispatch(invoiceId ? fetchPaymentsByInvoice({ invoiceId, page: currentPage, pageSize }) : fetchPayments({ page: currentPage, pageSize }));
++        dispatch(fetchPaymentStats({ invoiceId }));
+         if (invoiceId) dispatch(fetchInvoiceById(invoiceId));
+       })
+       .catch((err) => toast.error("❌ " + err));
+@@ -170,6 +178,7 @@ function Payments() {
+         setShowEditModal(false);
+         setCurrentPayment(null);
+         dispatch(invoiceId ? fetchPaymentsByInvoice({ invoiceId, page: currentPage, pageSize }) : fetchPayments({ page: currentPage, pageSize }));
++        dispatch(fetchPaymentStats({ invoiceId }));
+       })
+       .catch((err) => toast.error("❌ " + err));
+   };
+@@ -183,6 +192,7 @@ function Payments() {
+         setShowDeleteModal(false);
+         setSelectedId(null);
+         dispatch(invoiceId ? fetchPaymentsByInvoice({ invoiceId, page: currentPage, pageSize }) : fetchPayments({ page: currentPage, pageSize }));
++        dispatch(fetchPaymentStats({ invoiceId }));
+         if (invoiceId) dispatch(fetchInvoiceById(invoiceId));
+       })
+       .catch((err) => toast.error("❌ " + err));
+diff --git a/src/components/Pages/sections/Sections.jsx b/src/components/Pages/sections/Sections.jsx
+index b802945..cb5e3ad 100644
+--- a/src/components/Pages/sections/Sections.jsx
++++ b/src/components/Pages/sections/Sections.jsx
+@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
+ import { Link } from "react-router-dom";
+ import {
+   fetchSections,
++  fetchSectionStats,
+   addSection,
+   updateSection,
+   deleteSection,
+@@ -46,6 +47,7 @@ const [sectionFilter, setSectionFilter] = useState("");
+     dispatch(fetchClassRooms());
+     dispatch(fetchStages());
+     dispatch(fetchTeachers());
++    dispatch(fetchSectionStats());
+   }, [dispatch]);
+ 
+   const classesByStage = stageFilter
+@@ -68,7 +70,9 @@ const [sectionFilter, setSectionFilter] = useState("");
+     }
+   );
+ 
+-  const totalCapacity = sections.reduce((sum, s) => sum + (s.capacity || 0), 0);
++  // ===== الإحصائيات: من كامل الجدول لا من القائمة المسقوفة =====
++  const { stats: sectionStats } = useSelector((s) => s.sections);
++  const totalCapacity = sectionStats.totalCapacity;
+ 
+   // ✅ بناء الطرد — يرسل مصفوفة المعلمين كاملة (لا يحذف البقية)
+   const buildPayload = (form) => ({
+@@ -89,6 +93,7 @@ const [sectionFilter, setSectionFilter] = useState("");
+       .unwrap()
+       .then(() => {
+         toast.success("تمت إضافة الشعبة بنجاح ✅");
++        dispatch(fetchSectionStats());
+         setShowAddModal(false);
+         setNewSection(emptyForm);
+       })
+@@ -109,6 +114,7 @@ const [sectionFilter, setSectionFilter] = useState("");
+       .unwrap()
+       .then(() => {
+         toast.success("تم تعديل الشعبة بنجاح");
++        dispatch(fetchSectionStats());
+         setShowEditModal(false);
+         setCurrentSection(null);
+       })
+@@ -121,6 +127,7 @@ const [sectionFilter, setSectionFilter] = useState("");
+         .unwrap()
+         .then(() => {
+           toast.success("تم حذف الشعبة");
++          dispatch(fetchSectionStats());
+           setShowDeleteModal(false);
+           setSelectedId(null);
+         })
+@@ -186,7 +193,7 @@ const [sectionFilter, setSectionFilter] = useState("");
+         <div className="col-lg-3 col-6">
+           <div className="small-box bg-info">
+             <div className="inner">
+-              <h3>{sections.length}</h3>
++              <h3>{sectionStats.total}</h3>
+               <p>إجمالي الشعب</p>
+             </div>
+             <div className="icon">
+diff --git a/src/components/Pages/stages/EducationalStage.jsx b/src/components/Pages/stages/EducationalStage.jsx
+index 835aa79..66c31fa 100644
+--- a/src/components/Pages/stages/EducationalStage.jsx
++++ b/src/components/Pages/stages/EducationalStage.jsx
+@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
+ import { Link } from "react-router-dom";
+ import {
+   fetchStages,
++  fetchStageStats,
+   addStage,
+   updateStage,
+   deleteStage,
+@@ -26,16 +27,16 @@ function EducationalStage() {
+ 
+   useEffect(() => {
+     dispatch(fetchStages());
++    dispatch(fetchStageStats());
+   }, [dispatch]);
+ 
+   const filteredStages = stages.filter((stage) =>
+     (stage.name || "").toLowerCase().includes(searchStage.toLowerCase()),
+   );
+ 
+-  const totalClasses = stages.reduce(
+-    (sum, s) => sum + (s.class_rooms?.length || 0),
+-    0,
+-  );
++  // ===== الإحصائيات: من كامل الجدول لا من القائمة المسقوفة =====
++  const { stats: stageStats } = useSelector((s) => s.stages);
++  const totalClasses = stageStats.totalClasses;
+ 
+   // ✅ إضافة
+   const handleAddStage = () => {
+@@ -48,6 +49,7 @@ function EducationalStage() {
+       .then(() => {
+         setShowAddModal(false);
+         setNewStage(emptyForm);
++        dispatch(fetchStageStats());
+       })
+       .catch((err) => alert("❌ فشلت الإضافة: " + err));
+   };
+@@ -65,6 +67,7 @@ function EducationalStage() {
+       .then(() => {
+         setShowEditModal(false);
+         setCurrentStage(null);
++        dispatch(fetchStageStats());
+       })
+       .catch((err) => alert("❌ فشل التعديل: " + err));
+   };
+@@ -77,6 +80,7 @@ function EducationalStage() {
+         .then(() => {
+           setShowDeleteModal(false);
+           setSelectedId(null);
++          dispatch(fetchStageStats());
+         })
+         .catch((err) => alert("❌ فشل الحذف: " + err));
+     }
+@@ -105,7 +109,7 @@ function EducationalStage() {
+         <div className="col-lg-3 col-6">
+           <div className="small-box bg-primary">
+             <div className="inner">
+-              <h3>{stages.length}</h3>
++              <h3>{stageStats.total}</h3>
+               <p>إجمالي المراحل</p>
+             </div>
+             <div className="icon">
+diff --git a/src/features/invoiceTypes/invoiceTypesSlice.js b/src/features/invoiceTypes/invoiceTypesSlice.js
+index 4822e8b..9f76b5b 100644
+--- a/src/features/invoiceTypes/invoiceTypesSlice.js
++++ b/src/features/invoiceTypes/invoiceTypesSlice.js
+@@ -1,11 +1,15 @@
+ ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+ import axiosInstance from "../../api/axiosInstance";
++import { countAll, sumAll } from "../../lib/aggregate";
+ 
+ const initialState = {
+   invoiceTypes: [],
+   current: null,
+   loading: false,
+   error: null,
++  // ✅ إحصاءات كامل الجدول (لا تتأثر بالبحث/الفلترة المحلية)
++  stats: { total: 0, required: 0, optional: 0, totalAmount: 0, complete: true },
++  statsLoading: false,
+ };
+ 
+ const LIST_POPULATE_STR =
+@@ -111,12 +115,54 @@ export const deleteInvoiceType = createAsyncThunk(
+   }
+ );
+ 
++// ✅ إحصاءات أنواع الفواتير (لكل سنة دراسية عند تحديدها)
++// قبل: تُحسب من `filteredTypes` أي القائمة المسقوفة + نتائج البحث المحلي.
++export const fetchInvoiceTypeStats = createAsyncThunk(
++  "invoiceTypes/fetchInvoiceTypeStats",
++  async ({ yearId } = {}, thunkAPI) => {
++    try {
++      const scope = yearId
++        ? `&filters[academic_year][documentId][$eq]=${yearId}`
++        : "";
++
++      const [total, required, amount] = await Promise.all([
++        countAll("/invoice-types", scope),
++        countAll("/invoice-types", `&filters[is_required][$eq]=true${scope}`),
++        sumAll("/invoice-types", "default_amount", scope),
++      ]);
++
++      return {
++        total,
++        required,
++        optional: Math.max(0, total - required),
++        totalAmount: amount.value,
++        complete: amount.complete,
++      };
++    } catch (error) {
++      return thunkAPI.rejectWithValue(
++        error.response?.data?.error?.message || error.message
++      );
++    }
++  }
++);
++
+ const invoiceTypesSlice = createSlice({
+   name: "invoiceTypes",
+   initialState,
+   reducers: {},
+   extraReducers: (builder) => {
+     builder
++      .addCase(fetchInvoiceTypeStats.pending, (state) => {
++        state.statsLoading = true;
++      })
++      .addCase(fetchInvoiceTypeStats.fulfilled, (state, action) => {
++        state.statsLoading = false;
++        state.stats = action.payload;
++      })
++      .addCase(fetchInvoiceTypeStats.rejected, (state) => {
++        // نُبقي آخر إحصاء صحيح بدل تصفير البطاقات
++        state.statsLoading = false;
++      })
+       // ===== fetch =====
+       .addCase(fetchInvoiceTypes.pending, (state) => {
+         state.loading = true;
+diff --git a/src/features/invoices/invoicesSlice.js b/src/features/invoices/invoicesSlice.js
+index 057b17c..7678be5 100644
+--- a/src/features/invoices/invoicesSlice.js
++++ b/src/features/invoices/invoicesSlice.js
+@@ -1,5 +1,6 @@
+ ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+ import axiosInstance from "../../api/axiosInstance";
++import { countAll, sumAll } from "../../lib/aggregate";
+ 
+ const initialState = {
+   invoices: [],
+@@ -8,6 +9,9 @@ const initialState = {
+   loading: false,
+   error: null,
+   pagination: { page: 1, pageSize: 20, total: 0, pageCount: 0 },
++  // ✅ إحصاءات كامل الجدول (لا تتأثر بالصفحة الحالية)
++  stats: { total: 0, paid: 0, unpaid: 0, partial: 0, totalAmount: 0, complete: true },
++  statsLoading: false,
+ };
+ 
+ const LIST_POPULATE_OBJ = {
+@@ -156,12 +160,51 @@ export const deleteInvoice = createAsyncThunk(
+   },
+ );
+ 
++// ✅ إحصاءات الفواتير على كامل الجدول
++// قبل: كانت تُحسب من `invoices` أي الصفحة الحالية (20 فاتورة) فتُظهر مبالغ وأعداداً ناقصة.
++export const fetchInvoiceStats = createAsyncThunk(
++  "invoices/fetchInvoiceStats",
++  async ({ typeId } = {}, thunkAPI) => {
++    try {
++      // نطاق البطاقات = نوع الفاتورة الحالي (كما في عنوان الصفحة) لا البحث/الفلاتر
++      const scope = typeId
++        ? `&filters[invoice_type][documentId][$eq]=${typeId}`
++        : "";
++
++      const [total, paid, unpaid, partial, amount] = await Promise.all([
++        countAll("/invoices", scope),
++        countAll("/invoices", `&filters[invoice_status][$eq]=paid${scope}`),
++        countAll("/invoices", `&filters[invoice_status][$eq]=unpaid${scope}`),
++        countAll("/invoices", `&filters[invoice_status][$eq]=partial${scope}`),
++        sumAll("/invoices", "final_amount", scope),
++      ]);
++
++      return { total, paid, unpaid, partial, totalAmount: amount.value, complete: amount.complete };
++    } catch (error) {
++      return thunkAPI.rejectWithValue(
++        error.response?.data?.error?.message || error.message
++      );
++    }
++  }
++);
++
+ const invoicesSlice = createSlice({
+   name: "invoices",
+   initialState,
+   reducers: {},
+   extraReducers: (builder) => {
+     builder
++      .addCase(fetchInvoiceStats.pending, (state) => {
++        state.statsLoading = true;
++      })
++      .addCase(fetchInvoiceStats.fulfilled, (state, action) => {
++        state.statsLoading = false;
++        state.stats = action.payload;
++      })
++      .addCase(fetchInvoiceStats.rejected, (state) => {
++        // نُبقي آخر إحصاء صحيح بدل تصفير البطاقات
++        state.statsLoading = false;
++      })
+       // ===== fetch =====
+       .addCase(fetchInvoices.pending, (state) => {
+         state.loading = true;
+diff --git a/src/features/parents/parentsSlice.js b/src/features/parents/parentsSlice.js
+index 134ebe1..3803dde 100644
+--- a/src/features/parents/parentsSlice.js
++++ b/src/features/parents/parentsSlice.js
+@@ -1,5 +1,6 @@
+ ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+ import axiosInstance from "../../api/axiosInstance";
++import { countAll, fetchAllRows } from "../../lib/aggregate";
+ 
+ const initialState = {
+   parents: [],
+@@ -7,6 +8,9 @@ const initialState = {
+   loading: false,
+   error: null,
+   pagination: { page: 1, pageSize: 20, total: 0, pageCount: 0 },
++  // ✅ إحصاءات كامل الجدول (لا تتأثر بالصفحة الحالية)
++  stats: { total: 0, withChildren: 0, totalChildren: 0, complete: true },
++  statsLoading: false,
+ };
+ 
+ const LIST_POPULATE_OBJ = {
+@@ -93,12 +97,52 @@ export const deleteParent = createAsyncThunk(
+   }
+ );
+ 
++// ✅ إحصاءات أولياء الأمور على كامل الجدول
++// قبل: كانت تُحسب من `parents` أي الصفحة الحالية (20 ولي أمر).
++export const fetchParentStats = createAsyncThunk(
++  "parents/fetchParentStats",
++  async (_, thunkAPI) => {
++    try {
++      const total = await countAll("/parents");
++
++      // نحتاج العلاقات (الأطفال) لكل الأولياء — نسحبهم على صفحات آمنة
++      const { rows, complete } = await fetchAllRows("/parents", {
++        filters: `&${LIST_POPULATE_STR}`,
++      });
++
++      const childrenOf = (p) => [...(p.father_of || []), ...(p.mother_of || [])];
++      const withChildren = rows.filter((p) => childrenOf(p).length > 0).length;
++      const totalChildren = rows.reduce(
++        (sum, p) => sum + childrenOf(p).length,
++        0
++      );
++
++      return { total, withChildren, totalChildren, complete };
++    } catch (error) {
++      return thunkAPI.rejectWithValue(
++        error.response?.data?.error?.message || error.message
++      );
++    }
++  }
++);
++
+ const parentsSlice = createSlice({
+   name: "parents",
+   initialState,
+   reducers: {},
+   extraReducers: (builder) => {
+     builder
++      .addCase(fetchParentStats.pending, (state) => {
++        state.statsLoading = true;
++      })
++      .addCase(fetchParentStats.fulfilled, (state, action) => {
++        state.statsLoading = false;
++        state.stats = action.payload;
++      })
++      .addCase(fetchParentStats.rejected, (state) => {
++        // نُبقي آخر إحصاء صحيح بدل تصفير البطاقات
++        state.statsLoading = false;
++      })
+       // ===== Server-side Pagination =====
+       .addCase(fetchParents.pending, (state) => {
+         state.loading = true;
+diff --git a/src/features/payments/paymentsSlice.js b/src/features/payments/paymentsSlice.js
+index b0b6350..4812c4c 100644
+--- a/src/features/payments/paymentsSlice.js
++++ b/src/features/payments/paymentsSlice.js
+@@ -1,5 +1,6 @@
+ ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+ import axiosInstance from "../../api/axiosInstance";
++import { countAll, sumAll } from "../../lib/aggregate";
+ 
+ const initialState = {
+   payments: [],
+@@ -7,6 +8,9 @@ const initialState = {
+   loading: false,
+   error: null,
+   pagination: { page: 1, pageSize: 20, total: 0, pageCount: 0 },
++  // ✅ إحصاءات كامل الجدول (لا تتأثر بالصفحة الحالية)
++  stats: { total: 0, cash: 0, bank: 0, check: 0, totalPaid: 0, complete: true },
++  statsLoading: false,
+ };
+ 
+ const LIST_POPULATE_OBJ = {
+@@ -203,12 +207,51 @@ export const deletePayment = createAsyncThunk(
+   }
+ );
+ 
++// ✅ إحصاءات الدفعات على كامل الجدول
++// قبل: «إجمالي المحصّل» كان مجموع 20 دفعة فقط (الصفحة الحالية).
++export const fetchPaymentStats = createAsyncThunk(
++  "payments/fetchPaymentStats",
++  async ({ invoiceId } = {}, thunkAPI) => {
++    try {
++      // عند فتح دفعات فاتورة محددة نُحصي مدفوعاتها فقط
++      const scope = invoiceId
++        ? `&filters[invoice_payments][invoice][documentId][$eq]=${invoiceId}`
++        : "";
++
++      const [total, cash, bank, check, amount] = await Promise.all([
++        countAll("/payments", scope),
++        countAll("/payments", `&filters[payment_method][$eq]=cash${scope}`),
++        countAll("/payments", `&filters[payment_method][$eq]=bank_transfer${scope}`),
++        countAll("/payments", `&filters[payment_method][$eq]=check${scope}`),
++        sumAll("/payments", "amount", scope),
++      ]);
++
++      return { total, cash, bank, check, totalPaid: amount.value, complete: amount.complete };
++    } catch (error) {
++      return thunkAPI.rejectWithValue(
++        error.response?.data?.error?.message || error.message
++      );
++    }
++  }
++);
++
+ const paymentsSlice = createSlice({
+   name: "payments",
+   initialState,
+   reducers: {},
+   extraReducers: (builder) => {
+     builder
++      .addCase(fetchPaymentStats.pending, (state) => {
++        state.statsLoading = true;
++      })
++      .addCase(fetchPaymentStats.fulfilled, (state, action) => {
++        state.statsLoading = false;
++        state.stats = action.payload;
++      })
++      .addCase(fetchPaymentStats.rejected, (state) => {
++        // نُبقي آخر إحصاء صحيح بدل تصفير البطاقات
++        state.statsLoading = false;
++      })
+       // ===== fetch =====
+       .addCase(fetchPayments.pending, (state) => {
+         state.loading = true;
+diff --git a/src/features/sections/sectionsSlice.js b/src/features/sections/sectionsSlice.js
+index fb53f01..16b8d6e 100644
+--- a/src/features/sections/sectionsSlice.js
++++ b/src/features/sections/sectionsSlice.js
+@@ -1,11 +1,15 @@
+ ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+ import axiosInstance from "../../api/axiosInstance";
++import { countAll, sumAll } from "../../lib/aggregate";
+ 
+ const initialState = {
+   sections: [],
+   section: null,
+   loading: false,
+   error: null,
++  // ✅ إحصاءات كامل الجدول (القائمة نفسها مسقوفة عند 100)
++  stats: { total: 0, totalCapacity: 0, complete: true },
++  statsLoading: false,
+ };
+ 
+ // ✅ populate موحد للقائمة والإضافة والتعديل (الصف + المرحلة + المعلمون)
+@@ -94,12 +98,47 @@ export const deleteSection = createAsyncThunk(
+   }
+ );
+ 
++// ✅ إحصاءات الشعب على كامل الجدول (عدد + سعة استيعابية)
++// قبل: `sections.length` و`reduce(capacity)` على قائمة مسقوفة عند 100 صف.
++export const fetchSectionStats = createAsyncThunk(
++  "sections/fetchSectionStats",
++  async (_, thunkAPI) => {
++    try {
++      const [total, capacity] = await Promise.all([
++        countAll("/sections"),
++        sumAll("/sections", "capacity"),
++      ]);
++
++      return {
++        total,
++        totalCapacity: capacity.value,
++        complete: capacity.complete,
++      };
++    } catch (error) {
++      return thunkAPI.rejectWithValue(
++        error.response?.data?.error?.message || error.message
++      );
++    }
++  }
++);
++
+ const sectionsSlice = createSlice({
+   name: "sections",
+   initialState,
+   reducers: {},
+   extraReducers: (builder) => {
+     builder
++      .addCase(fetchSectionStats.pending, (state) => {
++        state.statsLoading = true;
++      })
++      .addCase(fetchSectionStats.fulfilled, (state, action) => {
++        state.statsLoading = false;
++        state.stats = action.payload;
++      })
++      .addCase(fetchSectionStats.rejected, (state) => {
++        // نُبقي آخر إحصاء صحيح بدل تصفير البطاقات
++        state.statsLoading = false;
++      })
+       // ---------- جلب شعبة واحدة ----------
+       .addCase(fetchSingleSection.pending, (state) => {
+         state.loading = true;
+diff --git a/src/features/stages/stagesSlice.js b/src/features/stages/stagesSlice.js
+index f9105fc..8d6e1b0 100644
+--- a/src/features/stages/stagesSlice.js
++++ b/src/features/stages/stagesSlice.js
+@@ -1,11 +1,15 @@
+ ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+ import axiosInstance from "../../api/axiosInstance";
++import { countAll } from "../../lib/aggregate";
+ 
+ const initialState = {
+   stages: [],
+   stage: null,
+   loading: false,
+   error: null,
++  // ✅ إحصاءات كامل الجدول (قائمة المراحل تُجلب بلا pageSize = سقف 25 افتراضي)
++  stats: { total: 0, totalClasses: 0 },
++  statsLoading: false,
+ };
+ 
+ // ✅ جلب مرحلة واحدة مع الصفوف والشعب التابعة لكل صف
+@@ -93,12 +97,44 @@ export const addStage = createAsyncThunk(
+   }
+ );
+ 
++// ✅ إحصاءات المراحل: عدد المراحل + عدد الصفوف الدراسية الكلي
++// قبل: `stages.length` و`reduce(class_rooms.length)` على قائمة مسقوفة.
++// عدد الصفوف يُقرأ مباشرة من /class-rooms (عدّ خفيف ودقيق).
++export const fetchStageStats = createAsyncThunk(
++  "stages/fetchStageStats",
++  async (_, thunkAPI) => {
++    try {
++      const [total, totalClasses] = await Promise.all([
++        countAll("/educational-stages"),
++        countAll("/class-rooms"),
++      ]);
++
++      return { total, totalClasses };
++    } catch (error) {
++      return thunkAPI.rejectWithValue(
++        error.response?.data?.error?.message || error.message
++      );
++    }
++  }
++);
++
+ const stagesSlice = createSlice({
+   name: "stages",
+   initialState,
+   reducers: {},
+   extraReducers: (builder) => {
+     builder
++      .addCase(fetchStageStats.pending, (state) => {
++        state.statsLoading = true;
++      })
++      .addCase(fetchStageStats.fulfilled, (state, action) => {
++        state.statsLoading = false;
++        state.stats = action.payload;
++      })
++      .addCase(fetchStageStats.rejected, (state) => {
++        // نُبقي آخر إحصاء صحيح بدل تصفير البطاقات
++        state.statsLoading = false;
++      })
+       // ---------- جلب ----------
+       // ---------- جلب مرحلة واحدة ----------
+       .addCase(fetchSingleStage.pending, (state) => {
+diff --git a/src/lib/aggregate.js b/src/lib/aggregate.js
+new file mode 100644
+index 0000000..71fd638
+--- /dev/null
++++ b/src/lib/aggregate.js
+@@ -0,0 +1,71 @@
++import axiosInstance from "../api/axiosInstance";
++
++/**
++ * أدوات تجميع (aggregate) لبناء إحصاءات دقيقة على كامل الجدول
++ * بدل حسابها من الصفحة الحالية فقط.
++ *
++ * كل الدوال تستخدم صيغ استعلام مستعملة أصلاً في المشروع
++ * (pagination / filters / sort) — لا صيغ جديدة غير مختبرة.
++ */
++
++const FIRST_PAGE_SIZE = 100; // الحجم المطلوب في الطلب الأول
++const MAX_PAGES = 200; // شبكة أمان ضد أي دوران لا نهائي (= 20 ألف صف)
++
++/**
++ * يمشي على كل صفحات مسار REST ويعيد كل الصفوف.
++ *
++ * مهم: نستخدم حجم الصفحة الفعلي من `meta.pagination.pageSize` وليس المطلوب،
++ * لأن Strapi قد يفرض سقفاً (maxLimit) أصغر — ولو أرسلنا حجماً مختلفاً
++ * في الصفحات التالية لاختل حساب الإزاحة (offset) وتكرّرت/نقصت صفوف.
++ *
++ * @returns {{ rows: Array, complete: boolean }}
++ */
++export async function fetchAllRows(path, { filters = "", maxPages = MAX_PAGES } = {}) {
++  const buildUrl = (page, pageSize) =>
++    `${path}?pagination[page]=${page}&pagination[pageSize]=${pageSize}${filters}`;
++
++  const rows = [];
++  let page = 1;
++  let pageSize = FIRST_PAGE_SIZE;
++  let pageCount = 1;
++
++  do {
++    const response = await axiosInstance.get(buildUrl(page, pageSize));
++    const batch = response.data?.data ?? [];
++    rows.push(...batch);
++
++    const meta = response.data?.meta?.pagination;
++    if (!meta) break; // لا يوجد ترقيم في الاستجابة: وصل كل شيء
++
++    pageSize = Number(meta.pageSize) || pageSize;
++    pageCount = Number(meta.pageCount) || 1;
++    page += 1;
++  } while (page <= pageCount && page <= maxPages);
++
++  return { rows, complete: pageCount <= maxPages };
++}
++
++/**
++ * عدّ دقيق عبر `meta.pagination.total` بطلب خفيف واحد (pageSize=1).
++ */
++export async function countAll(path, filters = "") {
++  const response = await axiosInstance.get(
++    `${path}?pagination[page]=1&pagination[pageSize]=1${filters}`,
++  );
++  return response.data?.meta?.pagination?.total ?? 0;
++}
++
++/**
++ * مجموع حقل رقمي على كل الصفوف (مثل مبالغ الفواتير والدفعات).
++ *
++ * ملاحظة: Strapi لا يوفّر SUM في REST، فنجمع في الواجهة بعد سحب الصفوف.
++ * هذا مقبول للتقارير الصغيرة/المتوسطة، والأفضل على المدى الطويل
++ * هو endpoint تجميع في الباك-إند (/payments/stats مثلاً).
++ *
++ * @returns {{ value: number, count: number, complete: boolean }}
++ */
++export async function sumAll(path, field, filters = "") {
++  const { rows, complete } = await fetchAllRows(path, { filters });
++  const value = rows.reduce((sum, row) => sum + (Number(row?.[field]) || 0), 0);
++  return { value, count: rows.length, complete };
++}

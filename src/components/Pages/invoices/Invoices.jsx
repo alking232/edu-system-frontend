@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import {
   fetchInvoices,
   fetchInvoicesByType,
+  fetchInvoiceStats,
   addInvoice,
   updateInvoice,
   deleteInvoice,
@@ -107,6 +108,11 @@ function Invoices() {
     }
   }, [dispatch, currentPage, pageSize, filterStatus, filterStudent, search, typeId]);
 
+  // ✅ إحصاءات كامل الجدول: لا تتأثر بالصفحة أو البحث (تُحدَّث عند تغيير نوع الفاتورة)
+  useEffect(() => {
+    dispatch(fetchInvoiceStats({ typeId }));
+  }, [dispatch, typeId]);
+
   const { page, pageCount, total } = pagination;
 
   // ===== حساب final_amount ديناميكياً =====
@@ -116,11 +122,12 @@ function Invoices() {
     return Math.max(0, amount - discount).toFixed(2);
   }, [form.amount, form.discount]);
 
-  // ===== الإحصائيات =====
-  const totalAmount = invoices.reduce((sum, i) => sum + (i.final_amount || 0), 0);
-  const paidCount = invoices.filter((i) => i.invoice_status === "paid").length;
-  const unpaidCount = invoices.filter((i) => i.invoice_status === "unpaid").length;
-  const partialCount = invoices.filter((i) => i.invoice_status === "partial").length;
+  // ===== الإحصائيات: من كامل الجدول لا من الصفحة الحالية =====
+  const { stats } = useSelector((s) => s.invoices);
+  const totalAmount = stats.totalAmount; // مجموع كل الفواتير
+  const paidCount = stats.paid;
+  const unpaidCount = stats.unpaid;
+  const partialCount = stats.partial;
 
   // ===== بناء رقم الفاتورة تلقائياً =====
   const generateNumber = () => {
@@ -162,6 +169,7 @@ function Invoices() {
         setShowAddModal(false);
         setForm(emptyForm);
         dispatch(typeId ? fetchInvoicesByType({ typeId, page: currentPage, pageSize }) : fetchInvoices({ page: currentPage, pageSize }));
+        dispatch(fetchInvoiceStats({ typeId }));
       })
       .catch((err) => toast.error("❌ " + err));
   };
@@ -175,6 +183,7 @@ function Invoices() {
         setShowEditModal(false);
         setCurrentInvoice(null);
         dispatch(typeId ? fetchInvoicesByType({ typeId, page: currentPage, pageSize }) : fetchInvoices({ page: currentPage, pageSize }));
+        dispatch(fetchInvoiceStats({ typeId }));
       })
       .catch((err) => toast.error("❌ " + err));
   };
@@ -188,6 +197,7 @@ function Invoices() {
         setShowDeleteModal(false);
         setSelectedId(null);
         dispatch(typeId ? fetchInvoicesByType({ typeId, page: currentPage, pageSize }) : fetchInvoices({ page: currentPage, pageSize }));
+        dispatch(fetchInvoiceStats({ typeId }));
       })
       .catch((err) => toast.error("❌ " + err));
   };

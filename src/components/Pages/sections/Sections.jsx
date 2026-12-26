@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import {
   fetchSections,
+  fetchSectionStats,
   addSection,
   updateSection,
   deleteSection,
@@ -46,6 +47,7 @@ const [sectionFilter, setSectionFilter] = useState("");
     dispatch(fetchClassRooms());
     dispatch(fetchStages());
     dispatch(fetchTeachers());
+    dispatch(fetchSectionStats());
   }, [dispatch]);
 
   const classesByStage = stageFilter
@@ -68,7 +70,9 @@ const [sectionFilter, setSectionFilter] = useState("");
     }
   );
 
-  const totalCapacity = sections.reduce((sum, s) => sum + (s.capacity || 0), 0);
+  // ===== الإحصائيات: من كامل الجدول لا من القائمة المسقوفة =====
+  const { stats: sectionStats } = useSelector((s) => s.sections);
+  const totalCapacity = sectionStats.totalCapacity;
 
   // ✅ بناء الطرد — يرسل مصفوفة المعلمين كاملة (لا يحذف البقية)
   const buildPayload = (form) => ({
@@ -89,6 +93,7 @@ const [sectionFilter, setSectionFilter] = useState("");
       .unwrap()
       .then(() => {
         toast.success("تمت إضافة الشعبة بنجاح ✅");
+        dispatch(fetchSectionStats());
         setShowAddModal(false);
         setNewSection(emptyForm);
       })
@@ -109,6 +114,7 @@ const [sectionFilter, setSectionFilter] = useState("");
       .unwrap()
       .then(() => {
         toast.success("تم تعديل الشعبة بنجاح");
+        dispatch(fetchSectionStats());
         setShowEditModal(false);
         setCurrentSection(null);
       })
@@ -121,6 +127,7 @@ const [sectionFilter, setSectionFilter] = useState("");
         .unwrap()
         .then(() => {
           toast.success("تم حذف الشعبة");
+          dispatch(fetchSectionStats());
           setShowDeleteModal(false);
           setSelectedId(null);
         })
@@ -186,7 +193,7 @@ const [sectionFilter, setSectionFilter] = useState("");
         <div className="col-lg-3 col-6">
           <div className="small-box bg-info">
             <div className="inner">
-              <h3>{sections.length}</h3>
+              <h3>{sectionStats.total}</h3>
               <p>إجمالي الشعب</p>
             </div>
             <div className="icon">

@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import {
   fetchInvoiceTypes,
   fetchInvoiceTypesByYear,
+  fetchInvoiceTypeStats,
   addInvoiceType,
   updateInvoiceType,
   deleteInvoiceType,
@@ -57,6 +58,7 @@ function InvoiceTypes() {
     } else {
       dispatch(fetchInvoiceTypes());
     }
+    dispatch(fetchInvoiceTypeStats({ yearId }));
   }, [dispatch, yearId]);
 
   const filteredTypes = useMemo(() => {
@@ -74,10 +76,12 @@ function InvoiceTypes() {
     return result;
   }, [invoiceTypes, filterRequired, search]);
 
-  const totalTypes = filteredTypes.length;
-  const totalAmount = filteredTypes.reduce((sum, t) => sum + (t.default_amount || 0), 0);
-  const requiredCount = filteredTypes.filter((t) => t.is_required).length;
-  const optionalCount = totalTypes - requiredCount;
+  // ===== الإحصائيات: من كامل الجدول لا من القائمة المسقوفة/المفلترة =====
+  const { stats } = useSelector((s) => s.invoiceTypes);
+  const totalTypes = stats.total;
+  const totalAmount = stats.totalAmount;
+  const requiredCount = stats.required;
+  const optionalCount = stats.optional;
 
   const validate = () => {
     if (!form.name.trim()) { toast.error("⚠️ الاسم مطلوب"); return false; }
@@ -101,7 +105,7 @@ function InvoiceTypes() {
     if (!validate()) return;
     dispatch(addInvoiceType(buildPayload()))
       .unwrap()
-      .then(() => { toast.success("✅ تمت الإضافة"); setShowAddModal(false); setForm(emptyForm); dispatch(yearId ? fetchInvoiceTypesByYear(yearId) : fetchInvoiceTypes()); })
+      .then(() => { toast.success("✅ تمت الإضافة"); setShowAddModal(false); setForm(emptyForm); dispatch(yearId ? fetchInvoiceTypesByYear(yearId) : fetchInvoiceTypes()); dispatch(fetchInvoiceTypeStats({ yearId })); })
       .catch((err) => toast.error("❌ " + err));
   };
 
@@ -109,7 +113,7 @@ function InvoiceTypes() {
     if (!currentType || !validate()) return;
     dispatch(updateInvoiceType({ documentId: currentType.documentId, data: buildPayload() }))
       .unwrap()
-      .then(() => { toast.success("✅ تم التعديل"); setShowEditModal(false); setCurrentType(null); dispatch(yearId ? fetchInvoiceTypesByYear(yearId) : fetchInvoiceTypes()); })
+      .then(() => { toast.success("✅ تم التعديل"); setShowEditModal(false); setCurrentType(null); dispatch(yearId ? fetchInvoiceTypesByYear(yearId) : fetchInvoiceTypes()); dispatch(fetchInvoiceTypeStats({ yearId })); })
       .catch((err) => toast.error("❌ " + err));
   };
 
@@ -117,7 +121,7 @@ function InvoiceTypes() {
     if (!selectedId) return;
     dispatch(deleteInvoiceType(selectedId))
       .unwrap()
-      .then(() => { toast.success("تم الحذف"); setShowDeleteModal(false); setSelectedId(null); dispatch(yearId ? fetchInvoiceTypesByYear(yearId) : fetchInvoiceTypes()); })
+      .then(() => { toast.success("تم الحذف"); setShowDeleteModal(false); setSelectedId(null); dispatch(yearId ? fetchInvoiceTypesByYear(yearId) : fetchInvoiceTypes()); dispatch(fetchInvoiceTypeStats({ yearId })); })
       .catch((err) => toast.error("❌ " + err));
   };
 
