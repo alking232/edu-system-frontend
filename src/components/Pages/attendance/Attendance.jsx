@@ -370,7 +370,8 @@ function Attendance() {
           </div>
         </div>
         <div className="col-lg-2 col-6">
-          <div className="small-box bg-dark">
+          {/* text-white ضروري: لون النص يرِث من body (داكن) فيصبح غير مقروء على bg-dark */}
+          <div className="small-box bg-dark text-white">
             <div className="inner">
               <h3>{attendanceRate}%</h3>
               <p>نسبة الحضور</p>
