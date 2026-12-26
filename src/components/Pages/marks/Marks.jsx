@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import {
   fetchMarks,
+  fetchMarkStats,
   addMark,
   updateMark,
   deleteMark,
@@ -58,6 +59,11 @@ function Marks() {
   useEffect(() => {
     dispatch(fetchExams());
   }, [dispatch]);
+
+  // ✅ إحصاءات كاملة (أو على نطاق الامتحان المحدد)
+  useEffect(() => {
+    dispatch(fetchMarkStats({ examId: filterExam }));
+  }, [dispatch, filterExam]);
 
   useEffect(() => {
     if (examsError) toast.error("❌ فشل جلب الامتحانات: " + examsError);
@@ -124,12 +130,13 @@ function Marks() {
     pageNumbers.push(pageCount);
   }
 
-  const withPct = enriched.filter((m) => m.pct !== null);
-  const avgPct = withPct.length
-    ? Math.round(withPct.reduce((s, m) => s + m.pct, 0) / withPct.length)
-    : null;
-  const passCount = enriched.filter((m) => m.passed === true).length;
-  const failCount = enriched.filter((m) => m.passed === false).length;
+  // ===== الإحصائيات: من كامل الجدول لا من الصفحة الحالية =====
+  // النسبة/النجاح تحتاج العلامة العظمى من علاقة الامتحان، فتُحسب على نطاق
+  // الامتحان المحدد بدقة. بلا امتحان محدد تُظهر البطاقات «—» بدل رقم خاطئ.
+  const { stats: markStats } = useSelector((s) => s.marks);
+  const avgPct = markStats.avgPct;
+  const passCount = markStats.passCount;
+  const failCount = markStats.failCount;
 
   const validate = () => {
     if (!form.exam || !form.student || form.mark_obtained === "") {
@@ -165,6 +172,7 @@ function Marks() {
         setShowAddModal(false);
         setForm(emptyForm);
         dispatch(fetchMarks({ page: currentPage, pageSize }));
+        dispatch(fetchMarkStats({ examId: filterExam }));
       })
       .catch((err) => toast.error("❌ فشل الرصد: " + err));
   };
@@ -180,6 +188,7 @@ function Marks() {
         setShowEditModal(false);
         setCurrentMark(null);
         dispatch(fetchMarks({ page: currentPage, pageSize }));
+        dispatch(fetchMarkStats({ examId: filterExam }));
       })
       .catch((err) => toast.error("❌ فشل التعديل: " + err));
   };
@@ -193,6 +202,7 @@ function Marks() {
         setShowDeleteModal(false);
         setSelectedId(null);
         dispatch(fetchMarks({ page: currentPage, pageSize }));
+        dispatch(fetchMarkStats({ examId: filterExam }));
       })
       .catch((err) => toast.error("❌ فشل الحذف: " + err));
   };
@@ -376,7 +386,7 @@ function Marks() {
         <div className="col-lg-3 col-6">
           <div className="small-box bg-primary">
             <div className="inner">
-              <h3>{total}</h3>
+              <h3>{markStats.total}</h3>
               <p>إجمالي العلامات</p>
             </div>
             <div className="icon"><i className="bi bi-journal-text"></i></div>
@@ -386,7 +396,7 @@ function Marks() {
           <div className="small-box bg-info">
             <div className="inner">
               <h3>{avgPct !== null ? `${avgPct}%` : "—"}</h3>
-              <p>معدل الصفحة الحالية</p>
+              <p>{filterExam ? "معدل هذا الامتحان" : "المعدل (حدد امتحاناً)"}</p>
             </div>
             <div className="icon"><i className="bi bi-graph-up"></i></div>
           </div>
@@ -394,8 +404,8 @@ function Marks() {
         <div className="col-lg-3 col-6">
           <div className="small-box bg-success">
             <div className="inner">
-              <h3>{passCount}</h3>
-              <p>ناجحون في الصفحة</p>
+              <h3>{passCount !== null ? passCount : "—"}</h3>
+              <p>{filterExam ? "ناجحون في هذا الامتحان" : "ناجحون (حدد امتحاناً)"}</p>
             </div>
             <div className="icon"><i className="bi bi-check-circle"></i></div>
           </div>
@@ -403,13 +413,21 @@ function Marks() {
         <div className="col-lg-3 col-6">
           <div className="small-box bg-danger">
             <div className="inner">
-              <h3>{failCount}</h3>
-              <p>راسبون في الصفحة</p>
+              <h3>{failCount !== null ? failCount : "—"}</h3>
+              <p>{filterExam ? "راسبون في هذا الامتحان" : "راسبون (حدد امتحاناً)"}</p>
             </div>
             <div className="icon"><i className="bi bi-x-circle"></i></div>
           </div>
         </div>
       </div>
+
+      {/* البطاقات تتبع «كل الامتحانات» أو الامتحان المحدد في الفلتر — لا الصفحة */}
+      <p className="text-muted small mb-3">
+        <i className="bi bi-info-circle me-1"></i>
+        «إجمالي العلامات» يشمل كل السجلات. أما المعدل والناجحون والراسبون فتُحسب
+        لكل امتحان على حدة لأنها تحتاج العلامة العظمى للامتحان؛ اختر امتحاناً من
+        الفلتر لتظهر الأرقام.
+      </p>
 
       {/* ===== الجدول ===== */}
       <div className="card">

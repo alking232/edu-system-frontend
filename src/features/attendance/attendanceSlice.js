@@ -1,5 +1,6 @@
 ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "../../api/axiosInstance";
+import { countAll } from "../../lib/aggregate";
 
 const initialState = {
   attendances: [],
@@ -122,12 +123,57 @@ export const deleteAttendance = createAsyncThunk(
   },
 );
 
+// ✅ إحصاءات الحضور على كامل الجدول
+// قبل: كانت تُحسب من `attendances` أي الصفحة الحالية، وكانت البطاقات
+// مكتوباً عليها «(الصفحة)» صراحةً.
+// النطاق: فلتر التاريخ + الشعبة (سياق الصفحة)، ولا يتأثر بالبحث أو حالة الحضور
+// ولا برقم الصفحة.
+export const fetchAttendanceStats = createAsyncThunk(
+  "attendance/fetchAttendanceStats",
+  async ({ dateFrom = "", dateTo = "", section = "" } = {}, thunkAPI) => {
+    try {
+      const scope =
+        (dateFrom ? `&filters[date][$gte]=${dateFrom}` : "") +
+        (dateTo ? `&filters[date][$lte]=${dateTo}` : "") +
+        (section ? `&filters[section][documentId][$eq]=${section}` : "");
+
+      const [total, present, absent, late, excused] = await Promise.all([
+        countAll("/attendances", scope),
+        countAll("/attendances", `&filters[attend_status][$eq]=present${scope}`),
+        countAll("/attendances", `&filters[attend_status][$eq]=absent${scope}`),
+        countAll("/attendances", `&filters[attend_status][$eq]=late${scope}`),
+        countAll("/attendances", `&filters[attend_status][$eq]=excused${scope}`),
+      ]);
+
+      const rate =
+        total > 0 ? Math.round(((present + late) / total) * 100) : 0;
+
+      return { total, present, absent, late, excused, rate };
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+
 const attendanceSlice = createSlice({
   name: "attendance",
   initialState,
   reducers: {},
   extraReducers: (builder) => {
     builder
+      .addCase(fetchAttendanceStats.pending, (state) => {
+        state.statsLoading = true;
+      })
+      .addCase(fetchAttendanceStats.fulfilled, (state, action) => {
+        state.statsLoading = false;
+        state.stats = action.payload;
+      })
+      .addCase(fetchAttendanceStats.rejected, (state) => {
+        // نُبقي آخر إحصاء صحيح بدل تصفير البطاقات
+        state.statsLoading = false;
+      })
       .addCase(fetchAttendances.pending, (state) => {
         state.loading = true;
         state.error = null;
