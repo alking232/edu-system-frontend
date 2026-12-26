@@ -82,9 +82,10 @@ function Teachers() {
 
   // ===== الإحصائيات: من كامل الجدول لا من الصفحة الحالية =====
   const { stats } = useSelector((s) => s.teachers);
-  const maleCount = stats.male;
-  const femaleCount = stats.female;
-  const withSubjects = stats.withSubjects;
+  // حماية: القيم الافتراضية تمنع انهيار الصفحة أثناء التحميل
+  const maleCount = stats?.male ?? 0;
+  const femaleCount = stats?.female ?? 0;
+  const withSubjects = stats?.withSubjects ?? 0;
 
   // أرقام الصفحات
   const pageNumbers = [];
@@ -337,7 +338,7 @@ function Teachers() {
         <div className="col-lg-3 col-6">
           <div className="small-box bg-primary">
             <div className="inner">
-              <h3>{total}</h3>
+              <h3>{stats?.total ?? 0}</h3>
               <p>إجمالي المعلمين</p>
             </div>
             <div className="icon"><i className="bi bi-person-badge-fill"></i></div>

@@ -9,6 +9,9 @@ const initialState = {
   loading: false,
   error: null,
   pagination: { page: 1, pageSize: 20, total: 0, pageCount: 0 },
+  // ✅ إحصاءات كامل الجدول (لا تتأثر بالصفحة الحالية)
+  stats: { total: 0, present: 0, absent: 0, late: 0, excused: 0, rate: 0 },
+  statsLoading: false,
 };
 
 // ✅ تحويل إلى object

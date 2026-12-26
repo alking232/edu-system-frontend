@@ -131,11 +131,11 @@ function Attendance() {
 
   // ===== الإحصائيات: من كامل الجدول لا من الصفحة الحالية =====
   const { stats } = useSelector((s) => s.attendance);
-  const presentCount = stats.present;
-  const absentCount = stats.absent;
-  const lateCount = stats.late;
-  const excusedCount = stats.excused;
-  const attendanceRate = stats.rate;
+  const presentCount = stats?.present ?? 0;
+  const absentCount = stats?.absent ?? 0;
+  const lateCount = stats?.late ?? 0;
+  const excusedCount = stats?.excused ?? 0;
+  const attendanceRate = stats?.rate ?? 0;
 
   const validate = () => {
     if (!form.student || !form.section || !form.attend_status || !form.date) {
@@ -327,7 +327,7 @@ function Attendance() {
         <div className="col-lg-2 col-6">
           <div className="small-box bg-primary">
             <div className="inner">
-              <h3>{stats.total}</h3>
+              <h3>{stats?.total ?? 0}</h3>
               <p>إجمالي السجلات</p>
             </div>
             <div className="icon"><i className="bi bi-clipboard-data"></i></div>
