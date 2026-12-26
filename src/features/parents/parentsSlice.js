@@ -14,6 +14,11 @@ const LIST_POPULATE_OBJ = {
   "populate[mother_of]": "true",
 };
 
+// ✅ نفس حقول الـ populate أعلاه لكن كنص — تُستخدم في add/update
+// (كانت تُستدعى باسم LIST_POPULATE وهو غير معرّف → ReferenceError عند الحفظ)
+const LIST_POPULATE_STR =
+  "populate[father_of]=true&populate[mother_of]=true";
+
 // ✅ جلب أولياء الأمور مع Server-side Pagination
 export const fetchParents = createAsyncThunk(
   "parents/fetchParents",
@@ -45,7 +50,7 @@ export const addParent = createAsyncThunk(
   "parents/addParent",
   async (data, thunkAPI) => {
     try {
-      const response = await axiosInstance.post(`/parents?${LIST_POPULATE}`, { data });
+      const response = await axiosInstance.post(`/parents?${LIST_POPULATE_STR}`, { data });
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
@@ -61,7 +66,7 @@ export const updateParent = createAsyncThunk(
   async ({ documentId, data }, thunkAPI) => {
     try {
       const response = await axiosInstance.put(
-        `/parents/${documentId}?${LIST_POPULATE}`,
+        `/parents/${documentId}?${LIST_POPULATE_STR}`,
         { data }
       );
       return response.data.data;

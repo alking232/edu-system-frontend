@@ -113,9 +113,6 @@ function ClassRoutines() {
   const uniqueTeachers = new Set(
     classRoutines.map((r) => r.teacher?.documentId).filter(Boolean)
   ).size;
-  const uniqueDays = new Set(
-    classRoutines.map((r) => r.day).filter(Boolean)
-  ).size;
 
   const validate = () => {
     if (!form.day || !form.period_number || !form.section || !form.subject || !form.teacher) {
