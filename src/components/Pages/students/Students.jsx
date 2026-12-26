@@ -467,7 +467,7 @@ function Students() {
                       <td>
                         <Link to={`/students/${s.documentId}`} className="text-decoration-none">
                           <strong>
-                            {s.first_name} {s.middle_name} {s.last_name}
+                            {studentName(s)}
                           </strong>
                         </Link>
                       </td>
