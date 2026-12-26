@@ -9,7 +9,7 @@ const initialState = {
   error: null,
   pagination: { page: 1, pageSize: 20, total: 0, pageCount: 0 },
   // ✅ إحصاءات كامل الجدول (لا تتأثر بالصفحة الحالية)
-  stats: { total: 0, withChildren: 0, totalChildren: 0, complete: true },
+  stats: { total: 0, withChildren: 0, linkedStudents: 0, complete: true },
   statsLoading: false,
 };
 
@@ -112,12 +112,14 @@ export const fetchParentStats = createAsyncThunk(
 
       const childrenOf = (p) => [...(p.father_of || []), ...(p.mother_of || [])];
       const withChildren = rows.filter((p) => childrenOf(p).length > 0).length;
-      const totalChildren = rows.reduce(
-        (sum, p) => sum + childrenOf(p).length,
-        0
-      );
 
-      return { total, withChildren, totalChildren, complete };
+      // ✅ أبناء «مميّزون» (بلا تكرار): الطالب الذي له أب وأم معاً كان يُحسب
+      // مرتين في مجموع الروابط، فكان الرقم 2000 بدل 1000 طالب فعلي.
+      const linkedStudents = new Set(
+        rows.flatMap((p) => childrenOf(p).map((c) => c?.documentId)).filter(Boolean)
+      ).size;
+
+      return { total, withChildren, linkedStudents, complete };
     } catch (error) {
       return thunkAPI.rejectWithValue(
         error.response?.data?.error?.message || error.message

@@ -1,5 +1,6 @@
 ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "../../api/axiosInstance";
+import { countAll, fetchAllRows } from "../../lib/aggregate";
 
 const initialState = {
   teachers: [],
@@ -113,12 +114,52 @@ export const deleteTeacher = createAsyncThunk(
   }
 );
 
+// ✅ إحصاءات المعلمين على كامل الجدول
+// قبل: كانت تُحسب من `teachers` أي الصفحة الحالية (20 معلماً).
+export const fetchTeacherStats = createAsyncThunk(
+  "teachers/fetchTeacherStats",
+  async (_, thunkAPI) => {
+    try {
+      const [total, male, female] = await Promise.all([
+        countAll("/teachers"),
+        countAll("/teachers", "&filters[sex][$eq]=male"),
+        countAll("/teachers", "&filters[sex][$eq]=female"),
+      ]);
+
+      // «لديهم مواد» يحتاج العلاقات — المعلمون مئات كحد أقصى فالمسح مقبول
+      const { rows, complete } = await fetchAllRows("/teachers", {
+        filters: "&populate[subjects]=true",
+      });
+      const withSubjects = rows.filter(
+        (t) => Array.isArray(t.subjects) && t.subjects.length > 0
+      ).length;
+
+      return { total, male, female, withSubjects, complete };
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+
 const teachersSlice = createSlice({
   name: "teachers",
   initialState,
   reducers: {},
   extraReducers: (builder) => {
     builder
+      .addCase(fetchTeacherStats.pending, (state) => {
+        state.statsLoading = true;
+      })
+      .addCase(fetchTeacherStats.fulfilled, (state, action) => {
+        state.statsLoading = false;
+        state.stats = action.payload;
+      })
+      .addCase(fetchTeacherStats.rejected, (state) => {
+        // نُبقي آخر إحصاء صحيح بدل تصفير البطاقات
+        state.statsLoading = false;
+      })
       // ===== Server-side Pagination =====
       .addCase(fetchTeachers.pending, (state) => {
         state.loading = true;

@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import {
   fetchTeachers,
+  fetchTeacherStats,
   addTeacher,
   updateTeacher,
   deleteTeacher,
@@ -72,14 +73,18 @@ function Teachers() {
     dispatch(fetchSubjects());
   }, [dispatch]);
 
+  // ✅ الإحصاءات الكلية: تُطلب مرة عند فتح الصفحة ولا تتأثر بالصفحة أو البحث
+  useEffect(() => {
+    dispatch(fetchTeacherStats());
+  }, [dispatch]);
+
   const { page, pageCount, total } = pagination;
 
-  // ===== الإحصائيات =====
-  const maleCount = teachers.filter((t) => t.sex === "male").length;
-  const femaleCount = teachers.filter((t) => t.sex === "female").length;
-  const withSubjects = teachers.filter(
-    (t) => t.subjects && t.subjects.length > 0
-  ).length;
+  // ===== الإحصائيات: من كامل الجدول لا من الصفحة الحالية =====
+  const { stats } = useSelector((s) => s.teachers);
+  const maleCount = stats.male;
+  const femaleCount = stats.female;
+  const withSubjects = stats.withSubjects;
 
   // أرقام الصفحات
   const pageNumbers = [];
@@ -125,6 +130,7 @@ function Teachers() {
         setShowAddModal(false);
         setForm(emptyForm);
         dispatch(fetchTeachers({ page: currentPage, pageSize }));
+        dispatch(fetchTeacherStats());
       })
       .catch((err) => toast.error("❌ فشلت الإضافة: " + err));
   };
@@ -143,6 +149,7 @@ function Teachers() {
         setShowEditModal(false);
         setCurrentTeacher(null);
         dispatch(fetchTeachers({ page: currentPage, pageSize }));
+        dispatch(fetchTeacherStats());
       })
       .catch((err) => toast.error("❌ فشل التعديل: " + err));
   };
@@ -156,6 +163,7 @@ function Teachers() {
         setShowDeleteModal(false);
         setSelectedId(null);
         dispatch(fetchTeachers({ page: currentPage, pageSize }));
+        dispatch(fetchTeacherStats());
       })
       .catch((err) => toast.error("❌ فشل الحذف: " + err));
   };

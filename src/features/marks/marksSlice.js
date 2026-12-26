@@ -1,5 +1,6 @@
 ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "../../api/axiosInstance";
+import { countAll, fetchAllRows } from "../../lib/aggregate";
 
 const initialState = {
   marks: [],
@@ -162,12 +163,71 @@ export const deleteMark = createAsyncThunk(
   }
 );
 
+// ✅ إحصاءات العلامات على كامل الجدول
+// قبل: المعدل والناجحون والراسبون كانوا يُحسبون من الصفحة الحالية (20 علامة).
+// ملاحظة: النسبة تحتاج العلامة العظمى الموجودة في علاقة الامتحان، وحسابها
+// على عشرات الآلاف من العلامات في الواجهة مكلف جداً — لذلك تُحسب بدقة
+// على نطاق الامتحان المحدد. بلا امتحان محدد نُعيد العدد فقط (scoped=false)
+// وتُظهر البطاقات «—» بدل رقم خاطئ.
+export const fetchMarkStats = createAsyncThunk(
+  "marks/fetchMarkStats",
+  async ({ examId } = {}, thunkAPI) => {
+    try {
+      const scope = examId
+        ? `&filters[exam][documentId][$eq]=${examId}`
+        : "";
+      const total = await countAll("/marks", scope);
+
+      if (!examId) {
+        return { total, avgPct: null, passCount: null, failCount: null, scoped: false };
+      }
+
+      const { rows, complete } = await fetchAllRows("/marks", {
+        filters: `&populate[exam]=true${scope}`,
+      });
+
+      const pcts = rows
+        .map((m) => {
+          const max = m.exam?.max_mark;
+          const obtained = m.mark_obtained;
+          return typeof obtained === "number" && typeof max === "number" && max > 0
+            ? Math.round((obtained / max) * 100)
+            : null;
+        })
+        .filter((p) => p !== null);
+
+      const passCount = pcts.filter((p) => p >= 50).length;
+      const failCount = pcts.filter((p) => p < 50).length;
+      const avgPct = pcts.length
+        ? Math.round(pcts.reduce((sum, p) => sum + p, 0) / pcts.length)
+        : null;
+
+      return { total, avgPct, passCount, failCount, scoped: true, complete };
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+
 const marksSlice = createSlice({
   name: "marks",
   initialState,
   reducers: {},
   extraReducers: (builder) => {
     builder
+      .addCase(fetchMarkStats.pending, (state) => {
+        state.statsLoading = true;
+      })
+      .addCase(fetchMarkStats.fulfilled, (state, action) => {
+        state.statsLoading = false;
+        state.stats = action.payload;
+      })
+      .addCase(fetchMarkStats.rejected, (state) => {
+        // نُبقي آخر إحصاء صحيح بدل تصفير البطاقات
+        state.statsLoading = false;
+      })
       .addCase(fetchMarks.pending, (state) => {
         state.loading = true;
         state.error = null;

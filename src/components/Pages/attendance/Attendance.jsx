@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import {
   fetchAttendances,
+  fetchAttendanceStats,
   addAttendance,
   updateAttendance,
   deleteAttendance,
@@ -85,6 +86,17 @@ function Attendance() {
     dispatch(fetchSections());
   }, [dispatch]);
 
+  // ✅ الإحصاءات الكلية: تتبع فلتر التاريخ والشعبة فقط، لا الصفحة ولا البحث ولا الحالة
+  useEffect(() => {
+    dispatch(
+      fetchAttendanceStats({
+        dateFrom: filterDateFrom,
+        dateTo: filterDateTo,
+        section: filterSection,
+      })
+    );
+  }, [dispatch, filterDateFrom, filterDateTo, filterSection]);
+
   const { page, pageCount, total } = pagination;
 
   const statusOptions = [
@@ -117,14 +129,13 @@ function Attendance() {
     pageNumbers.push(pageCount);
   }
 
-  const presentCount = attendances.filter((a) => a.attend_status === "present").length;
-  const absentCount = attendances.filter((a) => a.attend_status === "absent").length;
-  const lateCount = attendances.filter((a) => a.attend_status === "late").length;
-  const excusedCount = attendances.filter((a) => a.attend_status === "excused").length;
-  const attendanceRate =
-    attendances.length > 0
-      ? Math.round(((presentCount + lateCount) / attendances.length) * 100)
-      : 0;
+  // ===== الإحصائيات: من كامل الجدول لا من الصفحة الحالية =====
+  const { stats } = useSelector((s) => s.attendance);
+  const presentCount = stats.present;
+  const absentCount = stats.absent;
+  const lateCount = stats.late;
+  const excusedCount = stats.excused;
+  const attendanceRate = stats.rate;
 
   const validate = () => {
     if (!form.student || !form.section || !form.attend_status || !form.date) {
@@ -151,6 +162,7 @@ function Attendance() {
         setShowAddModal(false);
         setForm(emptyForm);
         dispatch(fetchAttendances({ page: currentPage, pageSize }));
+        dispatch(fetchAttendanceStats({ dateFrom: filterDateFrom, dateTo: filterDateTo, section: filterSection }));
       })
       .catch((err) => toast.error("❌ فشلت الإضافة: " + err));
   };
@@ -169,6 +181,7 @@ function Attendance() {
         setShowEditModal(false);
         setCurrentRecord(null);
         dispatch(fetchAttendances({ page: currentPage, pageSize }));
+        dispatch(fetchAttendanceStats({ dateFrom: filterDateFrom, dateTo: filterDateTo, section: filterSection }));
       })
       .catch((err) => toast.error("❌ فشل التعديل: " + err));
   };
@@ -182,6 +195,7 @@ function Attendance() {
         setShowDeleteModal(false);
         setSelectedId(null);
         dispatch(fetchAttendances({ page: currentPage, pageSize }));
+        dispatch(fetchAttendanceStats({ dateFrom: filterDateFrom, dateTo: filterDateTo, section: filterSection }));
       })
       .catch((err) => toast.error("❌ فشل الحذف: " + err));
   };
@@ -313,7 +327,7 @@ function Attendance() {
         <div className="col-lg-2 col-6">
           <div className="small-box bg-primary">
             <div className="inner">
-              <h3>{total}</h3>
+              <h3>{stats.total}</h3>
               <p>إجمالي السجلات</p>
             </div>
             <div className="icon"><i className="bi bi-clipboard-data"></i></div>
@@ -323,7 +337,7 @@ function Attendance() {
           <div className="small-box bg-success">
             <div className="inner">
               <h3>{presentCount}</h3>
-              <p>حاضرون (الصفحة)</p>
+              <p>حاضرون</p>
             </div>
             <div className="icon"><i className="bi bi-check-circle-fill"></i></div>
           </div>
@@ -332,7 +346,7 @@ function Attendance() {
           <div className="small-box bg-danger">
             <div className="inner">
               <h3>{absentCount}</h3>
-              <p>غائبون (الصفحة)</p>
+              <p>غائبون</p>
             </div>
             <div className="icon"><i className="bi bi-x-circle-fill"></i></div>
           </div>
@@ -341,7 +355,7 @@ function Attendance() {
           <div className="small-box bg-warning">
             <div className="inner">
               <h3>{lateCount}</h3>
-              <p>متأخرون (الصفحة)</p>
+              <p>متأخرون</p>
             </div>
             <div className="icon"><i className="bi bi-clock-fill"></i></div>
           </div>
@@ -350,7 +364,7 @@ function Attendance() {
           <div className="small-box bg-info">
             <div className="inner">
               <h3>{excusedCount}</h3>
-              <p>بعذر (الصفحة)</p>
+              <p>بعذر</p>
             </div>
             <div className="icon"><i className="bi bi-file-earmark-check-fill"></i></div>
           </div>
@@ -359,7 +373,7 @@ function Attendance() {
           <div className="small-box bg-dark">
             <div className="inner">
               <h3>{attendanceRate}%</h3>
-              <p>نسبة الحضور (الصفحة)</p>
+              <p>نسبة الحضور</p>
             </div>
             <div className="icon"><i className="bi bi-graph-up"></i></div>
           </div>

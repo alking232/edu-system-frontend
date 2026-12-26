@@ -86,7 +86,7 @@ function Parents() {
   // ===== الإحصائيات: من كامل الجدول لا من الصفحة الحالية =====
   const { stats } = useSelector((s) => s.parents);
   const withChildren = stats.withChildren;
-  const totalChildren = stats.totalChildren;
+  const linkedStudents = stats.linkedStudents;
 
   const validate = () => {
     if (!form.name.trim()) {
@@ -299,7 +299,7 @@ function Parents() {
         <div className="col-lg-3 col-6">
           <div className="small-box bg-primary">
             <div className="inner">
-              <h3>{total}</h3>
+              <h3>{stats.total}</h3>
               <p>إجمالي أولياء الأمور</p>
             </div>
             <div className="icon"><i className="bi bi-people-fill"></i></div>
@@ -309,7 +309,7 @@ function Parents() {
           <div className="small-box bg-success">
             <div className="inner">
               <h3>{withChildren}</h3>
-              <p>مرتبطون بأبناء</p>
+              <p>أولياء لديهم أبناء</p>
             </div>
             <div className="icon"><i className="bi bi-person-check-fill"></i></div>
           </div>
@@ -318,7 +318,7 @@ function Parents() {
           <div className="small-box bg-warning">
             <div className="inner">
               <h3>{Math.max(0, stats.total - withChildren)}</h3>
-              <p>بدون أبناء مرتبطين</p>
+              <p>أولياء بلا أبناء</p>
             </div>
             <div className="icon"><i className="bi bi-person-dash-fill"></i></div>
           </div>
@@ -326,13 +326,20 @@ function Parents() {
         <div className="col-lg-3 col-6">
           <div className="small-box bg-info">
             <div className="inner">
-              <h3>{totalChildren}</h3>
-              <p>إجمالي الأبناء المرتبطين</p>
+              <h3>{linkedStudents}</h3>
+              <p>طلاب مرتبطون بأولياء أمور</p>
             </div>
             <div className="icon"><i className="bi bi-mortarboard-fill"></i></div>
           </div>
         </div>
       </div>
+
+      {/* توضيح: الطالب يُحسب مرة واحدة حتى لو كان الأب والأم مسجّلين */}
+      <p className="text-muted small mb-3">
+        <i className="bi bi-info-circle me-1"></i>
+        «أولياء لديهم أبناء» + «أولياء بلا أبناء» = إجمالي أولياء الأمور.
+        والطالب يُحسب مرة واحدة في «طلاب مرتبطون» حتى لو كان الأب والأم مسجّلين معاً.
+      </p>
 
       {/* ===== الجدول ===== */}
       <div className="card">
