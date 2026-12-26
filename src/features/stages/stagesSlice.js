@@ -1,11 +1,15 @@
 ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "../../api/axiosInstance";
+import { countAll } from "../../lib/aggregate";
 
 const initialState = {
   stages: [],
   stage: null,
   loading: false,
   error: null,
+  // ✅ إحصاءات كامل الجدول (قائمة المراحل تُجلب بلا pageSize = سقف 25 افتراضي)
+  stats: { total: 0, totalClasses: 0 },
+  statsLoading: false,
 };
 
 // ✅ جلب مرحلة واحدة مع الصفوف والشعب التابعة لكل صف
@@ -93,12 +97,44 @@ export const addStage = createAsyncThunk(
   }
 );
 
+// ✅ إحصاءات المراحل: عدد المراحل + عدد الصفوف الدراسية الكلي
+// قبل: `stages.length` و`reduce(class_rooms.length)` على قائمة مسقوفة.
+// عدد الصفوف يُقرأ مباشرة من /class-rooms (عدّ خفيف ودقيق).
+export const fetchStageStats = createAsyncThunk(
+  "stages/fetchStageStats",
+  async (_, thunkAPI) => {
+    try {
+      const [total, totalClasses] = await Promise.all([
+        countAll("/educational-stages"),
+        countAll("/class-rooms"),
+      ]);
+
+      return { total, totalClasses };
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+
 const stagesSlice = createSlice({
   name: "stages",
   initialState,
   reducers: {},
   extraReducers: (builder) => {
     builder
+      .addCase(fetchStageStats.pending, (state) => {
+        state.statsLoading = true;
+      })
+      .addCase(fetchStageStats.fulfilled, (state, action) => {
+        state.statsLoading = false;
+        state.stats = action.payload;
+      })
+      .addCase(fetchStageStats.rejected, (state) => {
+        // نُبقي آخر إحصاء صحيح بدل تصفير البطاقات
+        state.statsLoading = false;
+      })
       // ---------- جلب ----------
       // ---------- جلب مرحلة واحدة ----------
       .addCase(fetchSingleStage.pending, (state) => {

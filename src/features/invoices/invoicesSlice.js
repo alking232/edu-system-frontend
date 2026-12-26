@@ -1,5 +1,6 @@
 ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "../../api/axiosInstance";
+import { countAll, sumAll } from "../../lib/aggregate";
 
 const initialState = {
   invoices: [],
@@ -8,6 +9,9 @@ const initialState = {
   loading: false,
   error: null,
   pagination: { page: 1, pageSize: 20, total: 0, pageCount: 0 },
+  // ✅ إحصاءات كامل الجدول (لا تتأثر بالصفحة الحالية)
+  stats: { total: 0, paid: 0, unpaid: 0, partial: 0, totalAmount: 0, complete: true },
+  statsLoading: false,
 };
 
 const LIST_POPULATE_OBJ = {
@@ -156,12 +160,51 @@ export const deleteInvoice = createAsyncThunk(
   },
 );
 
+// ✅ إحصاءات الفواتير على كامل الجدول
+// قبل: كانت تُحسب من `invoices` أي الصفحة الحالية (20 فاتورة) فتُظهر مبالغ وأعداداً ناقصة.
+export const fetchInvoiceStats = createAsyncThunk(
+  "invoices/fetchInvoiceStats",
+  async ({ typeId } = {}, thunkAPI) => {
+    try {
+      // نطاق البطاقات = نوع الفاتورة الحالي (كما في عنوان الصفحة) لا البحث/الفلاتر
+      const scope = typeId
+        ? `&filters[invoice_type][documentId][$eq]=${typeId}`
+        : "";
+
+      const [total, paid, unpaid, partial, amount] = await Promise.all([
+        countAll("/invoices", scope),
+        countAll("/invoices", `&filters[invoice_status][$eq]=paid${scope}`),
+        countAll("/invoices", `&filters[invoice_status][$eq]=unpaid${scope}`),
+        countAll("/invoices", `&filters[invoice_status][$eq]=partial${scope}`),
+        sumAll("/invoices", "final_amount", scope),
+      ]);
+
+      return { total, paid, unpaid, partial, totalAmount: amount.value, complete: amount.complete };
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+
 const invoicesSlice = createSlice({
   name: "invoices",
   initialState,
   reducers: {},
   extraReducers: (builder) => {
     builder
+      .addCase(fetchInvoiceStats.pending, (state) => {
+        state.statsLoading = true;
+      })
+      .addCase(fetchInvoiceStats.fulfilled, (state, action) => {
+        state.statsLoading = false;
+        state.stats = action.payload;
+      })
+      .addCase(fetchInvoiceStats.rejected, (state) => {
+        // نُبقي آخر إحصاء صحيح بدل تصفير البطاقات
+        state.statsLoading = false;
+      })
       // ===== fetch =====
       .addCase(fetchInvoices.pending, (state) => {
         state.loading = true;

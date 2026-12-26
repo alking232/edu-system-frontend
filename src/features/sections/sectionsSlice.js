@@ -1,11 +1,15 @@
 ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "../../api/axiosInstance";
+import { countAll, sumAll } from "../../lib/aggregate";
 
 const initialState = {
   sections: [],
   section: null,
   loading: false,
   error: null,
+  // ✅ إحصاءات كامل الجدول (القائمة نفسها مسقوفة عند 100)
+  stats: { total: 0, totalCapacity: 0, complete: true },
+  statsLoading: false,
 };
 
 // ✅ populate موحد للقائمة والإضافة والتعديل (الصف + المرحلة + المعلمون)
@@ -94,12 +98,47 @@ export const deleteSection = createAsyncThunk(
   }
 );
 
+// ✅ إحصاءات الشعب على كامل الجدول (عدد + سعة استيعابية)
+// قبل: `sections.length` و`reduce(capacity)` على قائمة مسقوفة عند 100 صف.
+export const fetchSectionStats = createAsyncThunk(
+  "sections/fetchSectionStats",
+  async (_, thunkAPI) => {
+    try {
+      const [total, capacity] = await Promise.all([
+        countAll("/sections"),
+        sumAll("/sections", "capacity"),
+      ]);
+
+      return {
+        total,
+        totalCapacity: capacity.value,
+        complete: capacity.complete,
+      };
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+
 const sectionsSlice = createSlice({
   name: "sections",
   initialState,
   reducers: {},
   extraReducers: (builder) => {
     builder
+      .addCase(fetchSectionStats.pending, (state) => {
+        state.statsLoading = true;
+      })
+      .addCase(fetchSectionStats.fulfilled, (state, action) => {
+        state.statsLoading = false;
+        state.stats = action.payload;
+      })
+      .addCase(fetchSectionStats.rejected, (state) => {
+        // نُبقي آخر إحصاء صحيح بدل تصفير البطاقات
+        state.statsLoading = false;
+      })
       // ---------- جلب شعبة واحدة ----------
       .addCase(fetchSingleSection.pending, (state) => {
         state.loading = true;

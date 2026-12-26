@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import {
   fetchPayments,
   fetchPaymentsByInvoice,
+  fetchPaymentStats,
   addPayment,
   updatePayment,
   deletePayment,
@@ -105,6 +106,11 @@ function Payments() {
     }
   }, [dispatch, currentPage, pageSize, filterMethod, filterStudent, search, invoiceId]);
 
+  // ✅ إحصاءات كامل الجدول: لا تتأثر بالصفحة أو البحث (تُحدَّث عند تغيير الفاتورة)
+  useEffect(() => {
+    dispatch(fetchPaymentStats({ invoiceId }));
+  }, [dispatch, invoiceId]);
+
   const { page, pageCount, total } = pagination;
 
   // ===== حساب المدفوع والمتبقي للفاتورة =====
@@ -121,11 +127,12 @@ function Payments() {
     return Math.max(0, (currentInvoice.final_amount || 0) - invoicePaid);
   }, [currentInvoice, invoicePaid]);
 
-  // ===== الإحصائيات =====
-  const totalPaid = payments.reduce((sum, p) => sum + (p.amount || 0), 0);
-  const cashCount = payments.filter((p) => p.payment_method === "cash").length;
-  const bankCount = payments.filter((p) => p.payment_method === "bank_transfer").length;
-  const checkCount = payments.filter((p) => p.payment_method === "check").length;
+  // ===== الإحصائيات: من كامل الجدول لا من الصفحة الحالية =====
+  const { stats } = useSelector((s) => s.payments);
+  const totalPaid = stats.totalPaid; // مجموع كل الدفعات
+  const cashCount = stats.cash;
+  const bankCount = stats.bank;
+  const checkCount = stats.check;
 
   // ===== التحقق =====
   const validate = () => {
@@ -156,6 +163,7 @@ function Payments() {
         setShowAddModal(false);
         setForm(emptyForm);
         dispatch(invoiceId ? fetchPaymentsByInvoice({ invoiceId, page: currentPage, pageSize }) : fetchPayments({ page: currentPage, pageSize }));
+        dispatch(fetchPaymentStats({ invoiceId }));
         if (invoiceId) dispatch(fetchInvoiceById(invoiceId));
       })
       .catch((err) => toast.error("❌ " + err));
@@ -170,6 +178,7 @@ function Payments() {
         setShowEditModal(false);
         setCurrentPayment(null);
         dispatch(invoiceId ? fetchPaymentsByInvoice({ invoiceId, page: currentPage, pageSize }) : fetchPayments({ page: currentPage, pageSize }));
+        dispatch(fetchPaymentStats({ invoiceId }));
       })
       .catch((err) => toast.error("❌ " + err));
   };
@@ -183,6 +192,7 @@ function Payments() {
         setShowDeleteModal(false);
         setSelectedId(null);
         dispatch(invoiceId ? fetchPaymentsByInvoice({ invoiceId, page: currentPage, pageSize }) : fetchPayments({ page: currentPage, pageSize }));
+        dispatch(fetchPaymentStats({ invoiceId }));
         if (invoiceId) dispatch(fetchInvoiceById(invoiceId));
       })
       .catch((err) => toast.error("❌ " + err));

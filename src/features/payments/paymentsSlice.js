@@ -1,5 +1,6 @@
 ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "../../api/axiosInstance";
+import { countAll, sumAll } from "../../lib/aggregate";
 
 const initialState = {
   payments: [],
@@ -7,6 +8,9 @@ const initialState = {
   loading: false,
   error: null,
   pagination: { page: 1, pageSize: 20, total: 0, pageCount: 0 },
+  // ✅ إحصاءات كامل الجدول (لا تتأثر بالصفحة الحالية)
+  stats: { total: 0, cash: 0, bank: 0, check: 0, totalPaid: 0, complete: true },
+  statsLoading: false,
 };
 
 const LIST_POPULATE_OBJ = {
@@ -203,12 +207,51 @@ export const deletePayment = createAsyncThunk(
   }
 );
 
+// ✅ إحصاءات الدفعات على كامل الجدول
+// قبل: «إجمالي المحصّل» كان مجموع 20 دفعة فقط (الصفحة الحالية).
+export const fetchPaymentStats = createAsyncThunk(
+  "payments/fetchPaymentStats",
+  async ({ invoiceId } = {}, thunkAPI) => {
+    try {
+      // عند فتح دفعات فاتورة محددة نُحصي مدفوعاتها فقط
+      const scope = invoiceId
+        ? `&filters[invoice_payments][invoice][documentId][$eq]=${invoiceId}`
+        : "";
+
+      const [total, cash, bank, check, amount] = await Promise.all([
+        countAll("/payments", scope),
+        countAll("/payments", `&filters[payment_method][$eq]=cash${scope}`),
+        countAll("/payments", `&filters[payment_method][$eq]=bank_transfer${scope}`),
+        countAll("/payments", `&filters[payment_method][$eq]=check${scope}`),
+        sumAll("/payments", "amount", scope),
+      ]);
+
+      return { total, cash, bank, check, totalPaid: amount.value, complete: amount.complete };
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+
 const paymentsSlice = createSlice({
   name: "payments",
   initialState,
   reducers: {},
   extraReducers: (builder) => {
     builder
+      .addCase(fetchPaymentStats.pending, (state) => {
+        state.statsLoading = true;
+      })
+      .addCase(fetchPaymentStats.fulfilled, (state, action) => {
+        state.statsLoading = false;
+        state.stats = action.payload;
+      })
+      .addCase(fetchPaymentStats.rejected, (state) => {
+        // نُبقي آخر إحصاء صحيح بدل تصفير البطاقات
+        state.statsLoading = false;
+      })
       // ===== fetch =====
       .addCase(fetchPayments.pending, (state) => {
         state.loading = true;

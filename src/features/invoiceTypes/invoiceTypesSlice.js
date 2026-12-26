@@ -1,11 +1,15 @@
 ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "../../api/axiosInstance";
+import { countAll, sumAll } from "../../lib/aggregate";
 
 const initialState = {
   invoiceTypes: [],
   current: null,
   loading: false,
   error: null,
+  // ✅ إحصاءات كامل الجدول (لا تتأثر بالبحث/الفلترة المحلية)
+  stats: { total: 0, required: 0, optional: 0, totalAmount: 0, complete: true },
+  statsLoading: false,
 };
 
 const LIST_POPULATE_STR =
@@ -111,12 +115,54 @@ export const deleteInvoiceType = createAsyncThunk(
   }
 );
 
+// ✅ إحصاءات أنواع الفواتير (لكل سنة دراسية عند تحديدها)
+// قبل: تُحسب من `filteredTypes` أي القائمة المسقوفة + نتائج البحث المحلي.
+export const fetchInvoiceTypeStats = createAsyncThunk(
+  "invoiceTypes/fetchInvoiceTypeStats",
+  async ({ yearId } = {}, thunkAPI) => {
+    try {
+      const scope = yearId
+        ? `&filters[academic_year][documentId][$eq]=${yearId}`
+        : "";
+
+      const [total, required, amount] = await Promise.all([
+        countAll("/invoice-types", scope),
+        countAll("/invoice-types", `&filters[is_required][$eq]=true${scope}`),
+        sumAll("/invoice-types", "default_amount", scope),
+      ]);
+
+      return {
+        total,
+        required,
+        optional: Math.max(0, total - required),
+        totalAmount: amount.value,
+        complete: amount.complete,
+      };
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message
+      );
+    }
+  }
+);
+
 const invoiceTypesSlice = createSlice({
   name: "invoiceTypes",
   initialState,
   reducers: {},
   extraReducers: (builder) => {
     builder
+      .addCase(fetchInvoiceTypeStats.pending, (state) => {
+        state.statsLoading = true;
+      })
+      .addCase(fetchInvoiceTypeStats.fulfilled, (state, action) => {
+        state.statsLoading = false;
+        state.stats = action.payload;
+      })
+      .addCase(fetchInvoiceTypeStats.rejected, (state) => {
+        // نُبقي آخر إحصاء صحيح بدل تصفير البطاقات
+        state.statsLoading = false;
+      })
       // ===== fetch =====
       .addCase(fetchInvoiceTypes.pending, (state) => {
         state.loading = true;

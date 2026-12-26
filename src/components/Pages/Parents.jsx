@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import {
   fetchParents,
+  fetchParentStats,
   addParent,
   updateParent,
   deleteParent,
@@ -64,6 +65,11 @@ function Parents() {
     dispatch(fetchParents({ page: currentPage, pageSize, filters }));
   }, [dispatch, currentPage, pageSize, search, filterRelation]);
 
+  // ✅ إحصاءات كامل الجدول: لا تتأثر بالصفحة أو البحث
+  useEffect(() => {
+    dispatch(fetchParentStats());
+  }, [dispatch]);
+
   const { page, pageCount, total } = pagination;
 
   const relationOptions = [
@@ -77,11 +83,10 @@ function Parents() {
     ...(p.mother_of || []),
   ];
 
-  const withChildren = parents.filter((p) => childrenOf(p).length > 0).length;
-  const totalChildren = parents.reduce(
-    (sum, p) => sum + childrenOf(p).length,
-    0
-  );
+  // ===== الإحصائيات: من كامل الجدول لا من الصفحة الحالية =====
+  const { stats } = useSelector((s) => s.parents);
+  const withChildren = stats.withChildren;
+  const totalChildren = stats.totalChildren;
 
   const validate = () => {
     if (!form.name.trim()) {
@@ -112,6 +117,7 @@ function Parents() {
         setShowAddModal(false);
         setForm(emptyForm);
         dispatch(fetchParents({ page: currentPage, pageSize }));
+        dispatch(fetchParentStats());
       })
       .catch((err) => toast.error("❌ فشلت الإضافة: " + err));
   };
@@ -127,6 +133,7 @@ function Parents() {
         setShowEditModal(false);
         setCurrentParent(null);
         dispatch(fetchParents({ page: currentPage, pageSize }));
+        dispatch(fetchParentStats());
       })
       .catch((err) => toast.error("❌ فشل التعديل: " + err));
   };
@@ -140,6 +147,7 @@ function Parents() {
         setShowDeleteModal(false);
         setSelectedId(null);
         dispatch(fetchParents({ page: currentPage, pageSize }));
+        dispatch(fetchParentStats());
       })
       .catch((err) => toast.error("❌ فشل الحذف: " + err));
   };
@@ -309,7 +317,7 @@ function Parents() {
         <div className="col-lg-3 col-6">
           <div className="small-box bg-warning">
             <div className="inner">
-              <h3>{parents.length - withChildren}</h3>
+              <h3>{Math.max(0, stats.total - withChildren)}</h3>
               <p>بدون أبناء مرتبطين</p>
             </div>
             <div className="icon"><i className="bi bi-person-dash-fill"></i></div>

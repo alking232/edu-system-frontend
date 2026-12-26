@@ -8,6 +8,9 @@ const initialState = {
   loading: false,
   error: null,
   pagination: { page: 1, pageSize: 20, total: 0, pageCount: 0 },
+  // ✅ إحصاءات كامل الجدول (لا تتأثر بالصفحة الحالية ولا بالفلاتر)
+  stats: { total: 0, active: 0, male: 0, female: 0 },
+  statsLoading: false,
 };
 
 // ✅ قائمة الـ populate كـ object (ليس string)
@@ -67,6 +70,37 @@ export const fetchStudentsBySection = createAsyncThunk(
           : [];
 
       return [...first.data.data, ...rest.flatMap((r) => r.data.data)];
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        error.response?.data?.error?.message || error.message,
+      );
+    }
+  },
+);
+
+// ✅ إحصاءات الطلاب على كامل الجدول
+// المشكلة القديمة: البطاقات كانت تُحسب من `students` أي الصفحة الحالية فقط
+// (20 طالباً) فتُظهر «نشطون 20 / ذكور 9 / إناث 11» بدل الأعداد الكلية.
+// الحل: طلب عدّ خفيف لكل مجموعة (pageSize=1) وقراءة meta.pagination.total.
+export const fetchStudentStats = createAsyncThunk(
+  "students/fetchStudentStats",
+  async (_, thunkAPI) => {
+    try {
+      const countWhere = async (filter = "") => {
+        const response = await axiosInstance.get(
+          `/students?pagination[page]=1&pagination[pageSize]=1${filter}`,
+        );
+        return response.data?.meta?.pagination?.total ?? 0;
+      };
+
+      const [total, active, male, female] = await Promise.all([
+        countWhere(),
+        countWhere("&filters[student_status][$eq]=active"),
+        countWhere("&filters[sex][$eq]=male"),
+        countWhere("&filters[sex][$eq]=female"),
+      ]);
+
+      return { total, active, male, female };
     } catch (error) {
       return thunkAPI.rejectWithValue(
         error.response?.data?.error?.message || error.message,
@@ -193,6 +227,17 @@ const studentsSlice = createSlice({
       .addCase(fetchStudents.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload || action.error?.message || "حدث خطأ";
+      })
+      .addCase(fetchStudentStats.pending, (state) => {
+        state.statsLoading = true;
+      })
+      .addCase(fetchStudentStats.fulfilled, (state, action) => {
+        state.statsLoading = false;
+        state.stats = action.payload;
+      })
+      .addCase(fetchStudentStats.rejected, (state) => {
+        // نُبقي آخر إحصاء صحيح بدل تصفير البطاقات
+        state.statsLoading = false;
       })
       .addCase(fetchStudentById.pending, (state) => {
         state.loading = true;
