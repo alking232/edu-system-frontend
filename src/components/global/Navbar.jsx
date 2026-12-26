@@ -349,7 +349,7 @@ function Navbar() {
                 </li>
               </ul>
             </li>
-          ) ) : (
+          ) : (
   <li className="nav-item">
     <Link
       to="/login"
@@ -366,7 +366,6 @@ function Navbar() {
     </Link>
   </li>
 )}
-          )}
         </ul>
       </div>
     </nav>
