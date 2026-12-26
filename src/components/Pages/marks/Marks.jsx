@@ -84,6 +84,22 @@ function Marks() {
   }, [exams, marks]);
 
   const examById = (id) => examOptions.find((e) => e.documentId === id);
+
+  // ✅ عنوان الامتحان في القوائم: العنوان + المادة + الشعبة (والصف إن وُجد)
+  // كان الفلتر يعرض `title` فقط، فلا يُعرف أي شعبة أو مادة يخصّ الامتحان.
+  const examLabel = (e) => {
+    const subject = e.subject?.name;
+    const room = e.section?.class_room?.name;
+    const section = e.section?.name;
+    const place = [room, section].filter(Boolean).join(" — ");
+    return [
+      e.title,
+      subject ? `مادة: ${subject}` : null,
+      place ? `شعبة: ${place}` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  };
   const formExam = examById(form.exam);
   const formSectionId = formExam?.section?.documentId || "";
 
@@ -246,8 +262,7 @@ function Marks() {
           </option>
           {examOptions.map((e) => (
             <option key={e.documentId} value={e.documentId}>
-              {e.title}
-              {e.subject?.name ? ` — ${e.subject.name}` : ""}
+              {examLabel(e)}
             </option>
           ))}
         </select>
@@ -451,7 +466,7 @@ function Marks() {
               </option>
               {examOptions.map((e) => (
                 <option key={e.documentId} value={e.documentId}>
-                  {e.title}
+                  {examLabel(e)}
                 </option>
               ))}
             </select>
