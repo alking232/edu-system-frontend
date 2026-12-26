@@ -349,16 +349,23 @@ function Navbar() {
                 </li>
               </ul>
             </li>
-          ) : (
-            <li className="nav-item">
-              <Link
-                to="/login"
-                className="nav-link btn btn-primary btn-sm text-white px-3"
-              >
-                <i className="bi bi-box-arrow-in-right me-1"></i>
-                تسجيل الدخول
-              </Link>
-            </li>
+          ) ) : (
+  <li className="nav-item">
+    <Link
+      to="/login"
+      className="btn btn-primary btn-sm px-3 ms-2 my-auto"
+      style={{
+        backgroundColor: "#0d6efd",
+        borderColor: "#0d6efd",
+        color: "#ffffff",
+        fontWeight: "bold",
+      }}
+    >
+      <i className="bi bi-box-arrow-in-right me-1"></i>
+      تسجيل الدخول
+    </Link>
+  </li>
+)}
           )}
         </ul>
       </div>
