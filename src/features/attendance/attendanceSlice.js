@@ -1,3 +1,4 @@
+import getErrorMessage from "../../api/getErrorMessage";
 ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "../../api/axiosInstance";
 import { countAll } from "../../lib/aggregate";
@@ -44,7 +45,7 @@ export const fetchAttendances = createAsyncThunk(
       };
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message,
+        getErrorMessage(error) || error.message || "حدث خطأ",
       );
     }
   },
@@ -70,7 +71,7 @@ export const fetchAttendanceByMonth = createAsyncThunk(
       };
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message,
+        getErrorMessage(error) || error.message || "حدث خطأ",
       );
     }
   },
@@ -87,7 +88,7 @@ export const addAttendance = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message,
+        getErrorMessage(error) || error.message || "حدث خطأ",
       );
     }
   },
@@ -105,7 +106,7 @@ export const updateAttendance = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message,
+        getErrorMessage(error) || error.message || "حدث خطأ",
       );
     }
   },
@@ -120,7 +121,7 @@ export const deleteAttendance = createAsyncThunk(
       return documentId;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message,
+        getErrorMessage(error) || error.message || "حدث خطأ",
       );
     }
   },
@@ -154,7 +155,7 @@ export const fetchAttendanceStats = createAsyncThunk(
       return { total, present, absent, late, excused, rate };
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }

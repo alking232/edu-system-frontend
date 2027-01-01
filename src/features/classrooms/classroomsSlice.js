@@ -1,3 +1,4 @@
+import getErrorMessage from "../../api/getErrorMessage";
 ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "../../api/axiosInstance";
 
@@ -19,7 +20,7 @@ export const fetchClassRooms = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message,
+        getErrorMessage(error) || error.message || "حدث خطأ",
       );
     }
   },
@@ -36,7 +37,7 @@ export const fetchSingleClassRoom = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }
@@ -50,7 +51,7 @@ export const deleteClassroom = createAsyncThunk(
       return documentId;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message,
+        getErrorMessage(error) || error.message || "حدث خطأ",
       );
     }
   },
@@ -68,7 +69,7 @@ export const addClassroom = createAsyncThunk(
       return res.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message,
+        getErrorMessage(error) || error.message || "حدث خطأ",
       );
     }
   },
@@ -86,7 +87,7 @@ export const updateClassroom = createAsyncThunk(
       return res.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message,
+        getErrorMessage(error) || error.message || "حدث خطأ",
       );
     }
   },

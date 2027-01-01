@@ -1,3 +1,4 @@
+import getErrorMessage from "../../api/getErrorMessage";
 ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "../../api/axiosInstance";
 
@@ -9,7 +10,7 @@ export const fetchAdmins = createAsyncThunk("admins/fetchAdmins", async (_, thun
     const response = await axiosInstance.get("/school-admins?pagination[pageSize]=100");
     return response.data.data;
   } catch (error) {
-    return thunkAPI.rejectWithValue(error.response?.data?.error?.message || error.message);
+    return thunkAPI.rejectWithValue(getErrorMessage(error) || error.message || "حدث خطأ");
   }
 });
 
@@ -19,7 +20,7 @@ export const addAdmin = createAsyncThunk("admins/addAdmin", async (data, thunkAP
     const response = await axiosInstance.post("/school-admins", { data });
     return response.data.data;
   } catch (error) {
-    return thunkAPI.rejectWithValue(error.response?.data?.error?.message || error.message);
+    return thunkAPI.rejectWithValue(getErrorMessage(error) || error.message || "حدث خطأ");
   }
 });
 
@@ -29,7 +30,7 @@ export const updateAdmin = createAsyncThunk("admins/updateAdmin", async ({ docum
     const response = await axiosInstance.put(`/school-admins/${documentId}`, { data });
     return response.data.data;
   } catch (error) {
-    return thunkAPI.rejectWithValue(error.response?.data?.error?.message || error.message);
+    return thunkAPI.rejectWithValue(getErrorMessage(error) || error.message || "حدث خطأ");
   }
 });
 
@@ -39,7 +40,7 @@ export const deleteAdmin = createAsyncThunk("admins/deleteAdmin", async (documen
     await axiosInstance.delete(`/school-admins/${documentId}`);
     return documentId;
   } catch (error) {
-    return thunkAPI.rejectWithValue(error.response?.data?.error?.message || error.message);
+    return thunkAPI.rejectWithValue(getErrorMessage(error) || error.message || "حدث خطأ");
   }
 });
 
