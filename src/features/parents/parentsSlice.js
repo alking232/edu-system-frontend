@@ -1,3 +1,4 @@
+import getErrorMessage from "../../api/getErrorMessage";
 ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "../../api/axiosInstance";
 import { countAll, fetchAllRows } from "../../lib/aggregate";
@@ -43,7 +44,7 @@ const params = new URLSearchParams({
       };
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }
@@ -58,7 +59,7 @@ export const addParent = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }
@@ -76,7 +77,7 @@ export const updateParent = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }
@@ -91,7 +92,7 @@ export const deleteParent = createAsyncThunk(
       return documentId;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }
@@ -122,7 +123,7 @@ export const fetchParentStats = createAsyncThunk(
       return { total, withChildren, linkedStudents, complete };
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }

@@ -1,3 +1,4 @@
+import getErrorMessage from "../../api/getErrorMessage";
 ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "../../api/axiosInstance";
 import { countAll, sumAll } from "../../lib/aggregate";
@@ -26,7 +27,7 @@ export const fetchInvoiceTypes = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }
@@ -43,7 +44,7 @@ export const fetchInvoiceTypeById = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }
@@ -59,7 +60,7 @@ export const fetchInvoiceTypesByYear = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }
@@ -76,7 +77,7 @@ export const addInvoiceType = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }
@@ -94,7 +95,7 @@ export const updateInvoiceType = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }
@@ -109,7 +110,7 @@ export const deleteInvoiceType = createAsyncThunk(
       return documentId;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }
@@ -140,7 +141,7 @@ export const fetchInvoiceTypeStats = createAsyncThunk(
       };
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }

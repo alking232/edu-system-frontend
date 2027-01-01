@@ -1,3 +1,4 @@
+import getErrorMessage from "../../api/getErrorMessage";
 ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "../../api/axiosInstance";
 
@@ -16,7 +17,7 @@ export const fetchSubjects = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }
@@ -32,7 +33,7 @@ export const addSubject = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }
@@ -50,7 +51,7 @@ export const updateSubject = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }
@@ -65,7 +66,7 @@ export const deleteSubject = createAsyncThunk(
       return documentId;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }

@@ -1,3 +1,4 @@
+import getErrorMessage from "../../api/getErrorMessage";
 ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "../../api/axiosInstance";
 
@@ -39,7 +40,7 @@ export const fetchStudents = createAsyncThunk(
       };
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message,
+        getErrorMessage(error) || error.message || "حدث خطأ",
       );
     }
   },
@@ -72,7 +73,7 @@ export const fetchStudentsBySection = createAsyncThunk(
       return [...first.data.data, ...rest.flatMap((r) => r.data.data)];
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message,
+        getErrorMessage(error) || error.message || "حدث خطأ",
       );
     }
   },
@@ -103,7 +104,7 @@ export const fetchStudentStats = createAsyncThunk(
       return { total, active, male, female };
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message,
+        getErrorMessage(error) || error.message || "حدث خطأ",
       );
     }
   },
@@ -120,7 +121,7 @@ export const fetchStudentById = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message,
+        getErrorMessage(error) || error.message || "حدث خطأ",
       );
     }
   },
@@ -136,7 +137,7 @@ export const fetchStudentFinancials = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message,
+        getErrorMessage(error) || error.message || "حدث خطأ",
       );
     }
   },
@@ -155,7 +156,7 @@ export const addStudent = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message,
+        getErrorMessage(error) || error.message || "حدث خطأ",
       );
     }
   },
@@ -175,7 +176,7 @@ export const updateStudent = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message,
+        getErrorMessage(error) || error.message || "حدث خطأ",
       );
     }
   },
@@ -190,7 +191,7 @@ export const deleteStudent = createAsyncThunk(
       return documentId;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message,
+        getErrorMessage(error) || error.message || "حدث خطأ",
       );
     }
   },

@@ -1,3 +1,4 @@
+import getErrorMessage from "../../api/getErrorMessage";
 ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "../../api/axiosInstance";
 
@@ -116,7 +117,7 @@ export const fetchDashboardStats = createAsyncThunk(
         return thunkAPI.rejectWithValue("انتهت مهلة الطلب — تحقق من اتصال السيرفر");
       }
       return thunkAPI.rejectWithValue(
-        error.response?.data?.error?.message || error.message
+        getErrorMessage(error) || error.message || "حدث خطأ"
       );
     }
   }
