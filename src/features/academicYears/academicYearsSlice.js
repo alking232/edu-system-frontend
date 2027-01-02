@@ -1,8 +1,7 @@
 ﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "../../api/axiosInstance";
-import getErrorMessages
- from "../../api/getErrorMessages
-s";
+import getErrorMessages from "../../api/getErrorMessages";
+
 const initialState = {
   academicYears: [],
   current: null,
@@ -21,8 +20,7 @@ export const fetchAcademicYears = createAsyncThunk(
       return response.data.data;
     } catch (error) {
       return thunkAPI.rejectWithValue(
-        getErrorMessages
-(error) || error.message || "حدث خطأ"
+        getErrorMessages(error) || error.message || "حدث خطأ"
       );
     }
   }
@@ -83,7 +81,6 @@ getErrorMessages(error) || error.message || "حدث خطأ"
 const academicYearsSlice = createSlice({
   name: "academicYears",
   initialState,
-  reducers: {},
   extraReducers: (builder) => {
     builder
       .addCase(fetchAcademicYears.pending, (state) => {
